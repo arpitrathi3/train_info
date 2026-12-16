@@ -1,0 +1,4 @@
+# Local testing ke liye is file ko copy karke ".dev.vars" naam dein
+# aur apni asli RailRadar API key yahan daalein.
+# ".dev.vars" file .gitignore mein hai, isliye GitHub par nahi jayegi.
+RAILRADAR_API_KEY=rg_yahan_apni_asli_api_key_daalein

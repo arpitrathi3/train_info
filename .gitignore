@@ -1,0 +1,14 @@
+# Secrets & local environment files (KABHI GitHub par upload mat karo)
+.dev.vars
+.env
+.env.*
+
+# Dependencies & Wrangler / Python cache
+node_modules/
+.wrangler/
+__pycache__/
+*.pyc
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db

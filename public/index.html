@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Train Jankari — Naam, Route aur Timing</title>
+  <meta name="description" content="Train number daalkar train ka naam, route aur station timing dekhein. Ye official IRCTC website nahi hai.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="disclaimer-banner" role="note">
+      <strong>Zaroori Suchna:</strong> Ye <strong>official IRCTC ya Indian Railways ki website nahi hai</strong>.
+      Data RailRadar API se liya jaata hai.
+    </div>
+
+    <header class="hero">
+      <div class="brand-badge">Train Jankari</div>
+      <h1>Train Route aur Timing Dekhein</h1>
+      <p class="subtitle">Sirf 5 anko ka train number daalein aur train ka naam, route aur har station ka time dekhein.</p>
+    </header>
+
+    <main>
+      <section class="search-card" aria-label="Train search">
+        <form id="train-form" novalidate>
+          <label for="train-number" class="input-label">Train Number (5 digits)</label>
+          <div class="input-row">
+            <input
+              id="train-number"
+              name="number"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{5}"
+              maxlength="5"
+              autocomplete="off"
+              placeholder="Jaise: 12919"
+              aria-describedby="input-hint"
+              required
+            >
+            <button id="search-btn" type="submit">Jankari Dekhein</button>
+          </div>
+          <p id="input-hint" class="input-hint">Sirf 5 number daalein (udaaharan: 12919, 12002).</p>
+        </form>
+      </section>
+
+      <div id="status-box" class="status-box hidden" aria-live="polite"></div>
+      <div id="error-box" class="error-box hidden" role="alert"></div>
+
+      <section id="result-section" class="result-section hidden" aria-label="Train ki jankari">
+        <article class="train-summary-card">
+          <div class="train-top-row">
+            <span id="train-number-badge" class="train-badge"></span>
+            <span id="train-type-badge" class="type-badge hidden"></span>
+          </div>
+          <h2 id="train-name" class="train-name"></h2>
+          <p id="train-route-summary" class="route-summary hidden"></p>
+          <div id="run-days" class="run-days hidden"></div>
+          <p id="meta-info" class="meta-info"></p>
+        </article>
+
+        <div class="stops-header">
+          <h3>Route aur Station Timing</h3>
+          <span id="stops-count" class="stops-count"></span>
+        </div>
+
+        <ol id="stops-list" class="stops-list"></ol>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        <strong>Disclaimer:</strong> Ye official IRCTC ya Indian Railways ki website nahi hai.
+        Yahan dikhaya gaya data RailRadar API ke zariye aata hai — koi fake data nahi dikhaya jaata.
+        Yatra se pehle official IRCTC/NTES par samay zaroor jaanch lein.
+      </p>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
