@@ -1,4 +1,4 @@
-"""Local beginner-friendly dev server for Train Jankari (mirrors functions/api/train.js)."""
+"""Local beginner-friendly dev server for Train Jankari (mirrors functions/api/train.js and fare.js)."""
 
 from __future__ import annotations
 
@@ -23,8 +23,12 @@ PORT = 8788
 RAILRADAR_BASE_URL = "https://api.railradar.in/v1"
 CACHE_TTL_SECONDS = 21600  # 6 hours
 
-# Simple in-memory cache: {train_number: (expires_at, payload_bytes)}
+ALLOWED_CLASSES = {"1A", "2A", "3A", "3E", "CC", "EC", "SL", "2S"}
+ALLOWED_QUOTAS = {"GN", "TQ", "PT", "LD", "SS"}
+
+# Simple in-memory caches: {cache_key: (expires_at, payload_bytes)}
 TRAIN_CACHE: dict[str, tuple[float, bytes]] = {}
+FARE_CACHE: dict[str, tuple[float, bytes]] = {}
 
 
 def load_railradar_key() -> str:
@@ -40,17 +44,94 @@ def load_railradar_key() -> str:
     return os.environ.get("RAILRADAR_API_KEY", "").strip()
 
 
+def to_number_or_null(val) -> float | int | None:
+    if val is None or val == "":
+        return None
+    try:
+        num = float(val)
+        return int(num) if num.is_integer() else num
+    except (TypeError, ValueError):
+        return None
+
+
 def normalize_stop(stop: dict) -> dict:
     station = stop.get("station") if isinstance(stop.get("station"), dict) else {}
+    day = stop.get("day")
+    if day is None:
+        day = stop.get("arrivalDay")
+    if day is None:
+        day = stop.get("departureDay")
+
+    distance_km = stop.get("distanceKm")
+    if distance_km is None:
+        distance_km = stop.get("distance")
+
     return {
         "stationCode": stop.get("stationCode") or station.get("code") or None,
         "stationName": stop.get("stationName") or station.get("name") or None,
         "arrival": stop.get("arrival") or None,
         "departure": stop.get("departure") or None,
-        "day": stop.get("day"),
-        "distanceKm": stop.get("distanceKm"),
+        "day": day,
+        "distanceKm": distance_km,
         "platform": stop.get("platform") or None,
         "haltMinutes": stop.get("haltMinutes") if stop.get("haltMinutes") is not None else stop.get("halt"),
+    }
+
+
+def normalize_fare_response(payload: dict, query: dict) -> dict:
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    breakdown = data.get("breakdown") or data.get("breakup") or {}
+    total_fare = to_number_or_null(
+        data.get("totalFare") if data.get("totalFare") is not None else breakdown.get("totalFare")
+    )
+
+    gst_raw = breakdown.get("goodsServiceTax")
+    if gst_raw is None:
+        gst_raw = breakdown.get("gst")
+
+    normalized_breakdown = {
+        "baseFare": to_number_or_null(breakdown.get("baseFare")),
+        "reservationCharge": to_number_or_null(breakdown.get("reservationCharge")),
+        "superfastCharge": to_number_or_null(breakdown.get("superfastCharge")),
+        "gst": to_number_or_null(gst_raw),
+        "cateringCharge": to_number_or_null(breakdown.get("cateringCharge")),
+        "tatkalFare": to_number_or_null(breakdown.get("tatkalFare")),
+        "dynamicFare": to_number_or_null(breakdown.get("dynamicFare")),
+        "otherCharge": to_number_or_null(breakdown.get("otherCharge")),
+    }
+
+    available_classes = []
+    if isinstance(data.get("availableClasses"), list):
+        for item in data["availableClasses"]:
+            if not isinstance(item, dict):
+                continue
+            cls_code = item.get("class") or item.get("classCode")
+            cls_fare = to_number_or_null(item.get("totalFare"))
+            if cls_code and cls_fare is not None:
+                available_classes.append(
+                    {
+                        "classCode": cls_code,
+                        "className": item.get("className"),
+                        "totalFare": cls_fare,
+                    }
+                )
+
+    return {
+        "ok": True,
+        "fare": {
+            "trainNumber": data.get("trainNumber") or query["number"],
+            "trainName": data.get("trainName"),
+            "source": data.get("source") or query["source"],
+            "destination": data.get("destination") or query["destination"],
+            "journeyDate": data.get("journeyDate") or query["date"],
+            "classCode": data.get("classCode") or query["classCode"],
+            "quotaCode": data.get("quotaCode") or query["quotaCode"],
+            "distance": to_number_or_null(data.get("distance")),
+            "totalFare": total_fare,
+            "breakdown": normalized_breakdown,
+            "availableClasses": available_classes,
+        },
+        "fetchedAt": datetime.now(timezone.utc).isoformat(),
     }
 
 
@@ -164,6 +245,10 @@ class TrainHandler(BaseHTTPRequestHandler):
             )
             return
 
+        classes = raw_train.get("availableClasses")
+        if not isinstance(classes, list):
+            classes = raw_train.get("classes") if isinstance(raw_train.get("classes"), list) else None
+
         normalized = {
             "ok": True,
             "train": {
@@ -174,6 +259,7 @@ class TrainHandler(BaseHTTPRequestHandler):
                 "source": raw_train.get("source") or None,
                 "destination": raw_train.get("destination") or None,
                 "runDays": raw_train.get("runDays") if isinstance(raw_train.get("runDays"), list) else None,
+                "classes": classes,
             },
             "stops": stops,
             "fetchedAt": datetime.now(timezone.utc).isoformat(),
@@ -181,6 +267,149 @@ class TrainHandler(BaseHTTPRequestHandler):
 
         encoded = json.dumps(normalized).encode("utf-8")
         TRAIN_CACHE[train_number] = (time.time() + CACHE_TTL_SECONDS, encoded)
+
+        self.send_json(
+            encoded,
+            status=200,
+            extra_headers={
+                "Cache-Control": f"public, max-age={CACHE_TTL_SECONDS}",
+                "X-Cache": "MISS",
+            },
+        )
+
+    def handle_fare_api(self, query_string: str) -> None:
+        params = urllib.parse.parse_qs(query_string)
+        number = (params.get("number", [""])[0]).strip()
+        source = (params.get("source", [""])[0]).strip().upper()
+        destination = (params.get("destination", [""])[0]).strip().upper()
+        date = (params.get("date", [""])[0]).strip()
+        class_code = (params.get("classCode", ["SL"])[0]).strip().upper()
+        quota_code = (params.get("quotaCode", ["GN"])[0]).strip().upper()
+
+        if not re.fullmatch(r"\d{5}", number):
+            self.send_json({"ok": False, "error": "Sahi 5-digit train number zaroori hai."}, status=400)
+            return
+        if not re.fullmatch(r"[A-Z0-9]{1,8}", source) or not re.fullmatch(r"[A-Z0-9]{1,8}", destination) or source == destination:
+            self.send_json({"ok": False, "error": "Alag-alag From aur To station chunein."}, status=400)
+            return
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            self.send_json({"ok": False, "error": "Sahi journey date chunein (YYYY-MM-DD)."}, status=400)
+            return
+        if class_code not in ALLOWED_CLASSES:
+            self.send_json({"ok": False, "error": "Unsupported travel class chuni gayi hai."}, status=400)
+            return
+        if quota_code not in ALLOWED_QUOTAS:
+            self.send_json({"ok": False, "error": "Unsupported quota chuna gaya hai."}, status=400)
+            return
+
+        api_key = load_railradar_key()
+        if not api_key or api_key.startswith("rg_yahan_"):
+            self.send_json(
+                {"ok": False, "error": "Server par RAILRADAR_API_KEY secret set nahi hai."},
+                status=500,
+            )
+            return
+
+        cache_key = f"{number}|{source}|{destination}|{date}|{class_code}|{quota_code}"
+        cached = FARE_CACHE.get(cache_key)
+        if cached and cached[0] > time.time():
+            self.send_json(
+                cached[1],
+                status=200,
+                extra_headers={
+                    "Cache-Control": f"public, max-age={CACHE_TTL_SECONDS}",
+                    "X-Cache": "HIT",
+                },
+            )
+            return
+
+        query_params = urllib.parse.urlencode(
+            {
+                "source": source,
+                "destination": destination,
+                "journeyDate": date,
+                "classCode": class_code,
+                "quotaCode": quota_code,
+            }
+        )
+        upstream_url = f"{RAILRADAR_BASE_URL}/trains/{urllib.parse.quote(number)}/fare?{query_params}"
+        req = urllib.request.Request(
+            upstream_url,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Accept": "application/json",
+                "User-Agent": "TrainJankariLocalDev/1.0",
+            },
+            method="GET",
+        )
+
+        status_code = 200
+        raw_payload = ""
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                status_code = resp.status
+                raw_payload = resp.read().decode("utf-8")
+        except urllib.error.HTTPError as err:
+            status_code = err.code
+            raw_payload = err.read().decode("utf-8", errors="replace")
+        except Exception:
+            self.send_json(
+                {"ok": False, "error": "RailRadar Fare API se connection nahi ho paya."},
+                status=502,
+            )
+            return
+
+        try:
+            payload = json.loads(raw_payload) if raw_payload else {}
+        except json.JSONDecodeError:
+            payload = {}
+
+        if status_code >= 400 or payload.get("success") is False:
+            error_obj = payload.get("error") if isinstance(payload.get("error"), dict) else {}
+            error_code = error_obj.get("code")
+            if status_code == 403 and error_code == "PLAN_UPGRADE_REQUIRED":
+                self.send_json(
+                    {
+                        "ok": False,
+                        "code": "PLAN_UPGRADE_REQUIRED",
+                        "error": (
+                            "RailRadar ka Fare API aapke current free API plan par uplabdh nahi hai "
+                            "(Developer/Growth/Scale plan chahiye). Isliye fake fare nahi dikhaya ja raha — "
+                            "aap 'Book on IRCTC' button se official IRCTC par live fare dekh sakte hain."
+                        ),
+                    },
+                    status=403,
+                )
+                return
+            if status_code == 404:
+                self.send_json({"ok": False, "error": "Is route ya class ke liye fare data nahi mila."}, status=404)
+                return
+            if status_code == 429:
+                self.send_json({"ok": False, "error": "API limit poori ho gayi hai. Thodi der baad try karein."}, status=429)
+                return
+            self.send_json(
+                {"ok": False, "error": error_obj.get("message") or "RailRadar se fare data laane mein dikkat aayi."},
+                status=status_code if 400 <= status_code < 500 else 502,
+            )
+            return
+
+        normalized = normalize_fare_response(
+            payload,
+            {
+                "number": number,
+                "source": source,
+                "destination": destination,
+                "date": date,
+                "classCode": class_code,
+                "quotaCode": quota_code,
+            },
+        )
+        if normalized["fare"]["totalFare"] is None and not normalized["fare"]["availableClasses"]:
+            self.send_json({"ok": False, "error": "RailRadar se is route ka fare amount nahi mila."}, status=404)
+            return
+
+        encoded = json.dumps(normalized).encode("utf-8")
+        FARE_CACHE[cache_key] = (time.time() + CACHE_TTL_SECONDS, encoded)
 
         self.send_json(
             encoded,
@@ -220,6 +449,9 @@ class TrainHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlsplit(self.path)
         if parsed.path == "/api/train":
             self.handle_train_api(parsed.query)
+            return
+        if parsed.path == "/api/fare":
+            self.handle_fare_api(parsed.query)
             return
         self.serve_static(parsed.path)
 

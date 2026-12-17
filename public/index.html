@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Train Jankari — Naam, Route aur Timing</title>
-  <meta name="description" content="Train number daalkar train ka naam, route aur station timing dekhein. Ye official IRCTC website nahi hai.">
+  <title>Train Jankari — Naam, Route, Timing aur Fare</title>
+  <meta name="description" content="Train number daalkar train ka naam, route, station timing aur fare dekhein. Ye official IRCTC website nahi hai.">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -16,8 +16,8 @@
 
     <header class="hero">
       <div class="brand-badge">Train Jankari</div>
-      <h1>Train Route aur Timing Dekhein</h1>
-      <p class="subtitle">Sirf 5 anko ka train number daalein aur train ka naam, route aur har station ka time dekhein.</p>
+      <h1>Train Route, Timing aur Fare Dekhein</h1>
+      <p class="subtitle">Sirf 5 anko ka train number daalein aur train ka naam, route, station timing aur fare check karein.</p>
     </header>
 
     <main>
@@ -55,7 +55,62 @@
           <h2 id="train-name" class="train-name"></h2>
           <p id="train-route-summary" class="route-summary hidden"></p>
           <div id="run-days" class="run-days hidden"></div>
+          <div id="train-classes" class="train-classes hidden"></div>
           <p id="meta-info" class="meta-info"></p>
+
+          <div class="action-row">
+            <a
+              id="irctc-book-btn"
+              class="irctc-btn"
+              href="https://www.irctc.co.in/nget/train-search"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Book on IRCTC ↗
+            </a>
+            <span class="irctc-note">Official IRCTC booking website naye tab mein khulegi</span>
+          </div>
+        </article>
+
+        <article class="fare-card" aria-label="Train fare check">
+          <div class="fare-header">
+            <h3>Train Fare Check</h3>
+            <span class="fare-tag">RailRadar Live Fare</span>
+          </div>
+          <form id="fare-form" class="fare-form" novalidate>
+            <div class="fare-grid">
+              <div class="field-group">
+                <label for="fare-source">From Station</label>
+                <select id="fare-source" name="source" required></select>
+              </div>
+              <div class="field-group">
+                <label for="fare-destination">To Station</label>
+                <select id="fare-destination" name="destination" required></select>
+              </div>
+              <div class="field-group">
+                <label for="fare-class">Class</label>
+                <select id="fare-class" name="classCode" required></select>
+              </div>
+              <div class="field-group">
+                <label for="fare-quota">Quota</label>
+                <select id="fare-quota" name="quotaCode" required>
+                  <option value="GN">GN — General</option>
+                  <option value="TQ">TQ — Tatkal</option>
+                  <option value="LD">LD — Ladies</option>
+                  <option value="SS">SS — Senior Citizen</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="fare-date">Journey Date</label>
+                <input id="fare-date" name="date" type="date" required>
+              </div>
+            </div>
+            <button id="fare-btn" class="fare-submit-btn" type="submit">Fare Dekhein</button>
+          </form>
+
+          <div id="fare-status" class="status-box hidden" aria-live="polite"></div>
+          <div id="fare-error" class="error-box hidden" role="alert"></div>
+          <div id="fare-result" class="fare-result hidden"></div>
         </article>
 
         <div class="stops-header">
@@ -71,7 +126,7 @@
       <p>
         <strong>Disclaimer:</strong> Ye official IRCTC ya Indian Railways ki website nahi hai.
         Yahan dikhaya gaya data RailRadar API ke zariye aata hai — koi fake data nahi dikhaya jaata.
-        Yatra se pehle official IRCTC/NTES par samay zaroor jaanch lein.
+        Ticket book karne ke liye "Book on IRCTC" button se official IRCTC par jayein.
       </p>
     </footer>
   </div>

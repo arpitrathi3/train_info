@@ -24,8 +24,8 @@ function normalizeStop(stop) {
     stationName: stop?.stationName || stop?.station?.name || null,
     arrival: stop?.arrival || null,
     departure: stop?.departure || null,
-    day: stop?.day ?? null,
-    distanceKm: stop?.distanceKm ?? null,
+    day: stop?.day ?? stop?.arrivalDay ?? stop?.departureDay ?? null,
+    distanceKm: stop?.distanceKm ?? stop?.distance ?? null,
     platform: stop?.platform || null,
     haltMinutes: stop?.haltMinutes ?? stop?.halt ?? null,
   };
@@ -156,6 +156,12 @@ export async function onRequestGet(context) {
     );
   }
 
+  const classes = Array.isArray(rawTrain.availableClasses)
+    ? rawTrain.availableClasses
+    : Array.isArray(rawTrain.classes)
+      ? rawTrain.classes
+      : null;
+
   const normalized = {
     ok: true,
     train: {
@@ -166,6 +172,7 @@ export async function onRequestGet(context) {
       source: rawTrain.source || null,
       destination: rawTrain.destination || null,
       runDays: Array.isArray(rawTrain.runDays) ? rawTrain.runDays : null,
+      classes,
     },
     stops,
     fetchedAt: new Date().toISOString(),

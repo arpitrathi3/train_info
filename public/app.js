@@ -10,9 +10,32 @@ const trainTypeBadge = document.getElementById("train-type-badge");
 const trainNameEl = document.getElementById("train-name");
 const routeSummaryEl = document.getElementById("train-route-summary");
 const runDaysEl = document.getElementById("run-days");
+const trainClassesEl = document.getElementById("train-classes");
 const metaInfoEl = document.getElementById("meta-info");
 const stopsCountEl = document.getElementById("stops-count");
 const stopsListEl = document.getElementById("stops-list");
+
+const fareForm = document.getElementById("fare-form");
+const fareSourceSelect = document.getElementById("fare-source");
+const fareDestinationSelect = document.getElementById("fare-destination");
+const fareClassSelect = document.getElementById("fare-class");
+const fareQuotaSelect = document.getElementById("fare-quota");
+const fareDateInput = document.getElementById("fare-date");
+const fareBtn = document.getElementById("fare-btn");
+const fareStatusEl = document.getElementById("fare-status");
+const fareErrorEl = document.getElementById("fare-error");
+const fareResultEl = document.getElementById("fare-result");
+
+const DEFAULT_CLASSES = ["SL", "3A", "3E", "2A", "1A", "CC", "EC", "2S"];
+let activeTrainNumber = "";
+
+function setTomorrowDefaultDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const iso = d.toISOString().slice(0, 10);
+  fareDateInput.value = iso;
+  fareDateInput.min = new Date().toISOString().slice(0, 10);
+}
 
 function setLoading(isLoading) {
   searchButton.disabled = isLoading;
@@ -26,6 +49,18 @@ function setLoading(isLoading) {
   }
 }
 
+function setFareLoading(isLoading) {
+  fareBtn.disabled = isLoading;
+  fareBtn.textContent = isLoading ? "Fare laa rahe hain..." : "Fare Dekhein";
+  if (isLoading) {
+    fareStatusEl.textContent = "RailRadar se live fare check kiya ja raha hai...";
+    fareStatusEl.classList.remove("hidden");
+  } else {
+    fareStatusEl.classList.add("hidden");
+    fareStatusEl.textContent = "";
+  }
+}
+
 function showError(message) {
   errorBox.textContent = message;
   errorBox.classList.remove("hidden");
@@ -35,6 +70,13 @@ function showError(message) {
 function clearMessages() {
   errorBox.classList.add("hidden");
   errorBox.textContent = "";
+}
+
+function resetFareMessages() {
+  fareErrorEl.classList.add("hidden");
+  fareErrorEl.textContent = "";
+  fareResultEl.classList.add("hidden");
+  fareResultEl.replaceChildren();
 }
 
 function createTextEl(tag, className, text) {
@@ -65,6 +107,60 @@ function renderRunDays(runDays) {
     runDaysEl.appendChild(createTextEl("span", "day-pill", String(day)));
   }
   runDaysEl.classList.remove("hidden");
+}
+
+function renderClasses(classes) {
+  trainClassesEl.replaceChildren();
+  if (!Array.isArray(classes) || classes.length === 0) {
+    trainClassesEl.classList.add("hidden");
+    return;
+  }
+
+  trainClassesEl.appendChild(createTextEl("span", "meta-info", "Classes:"));
+  for (const cls of classes) {
+    trainClassesEl.appendChild(createTextEl("span", "class-pill", String(cls)));
+  }
+  trainClassesEl.classList.remove("hidden");
+}
+
+function populateFareOptions(stops, classes) {
+  fareSourceSelect.replaceChildren();
+  fareDestinationSelect.replaceChildren();
+
+  const validStops = stops.filter((s) => s.stationCode);
+  for (const stop of validStops) {
+    const label = stop.stationName ? `${stop.stationName} (${stop.stationCode})` : stop.stationCode;
+    const opt1 = document.createElement("option");
+    opt1.value = stop.stationCode;
+    opt1.textContent = label;
+    fareSourceSelect.appendChild(opt1);
+
+    const opt2 = document.createElement("option");
+    opt2.value = stop.stationCode;
+    opt2.textContent = label;
+    fareDestinationSelect.appendChild(opt2);
+  }
+
+  if (validStops.length >= 2) {
+    fareSourceSelect.selectedIndex = 0;
+    fareDestinationSelect.selectedIndex = validStops.length - 1;
+  }
+
+  fareClassSelect.replaceChildren();
+  const classOptions = Array.isArray(classes) && classes.length > 0 ? classes : DEFAULT_CLASSES;
+  for (const cls of classOptions) {
+    const opt = document.createElement("option");
+    opt.value = String(cls);
+    opt.textContent = String(cls);
+    fareClassSelect.appendChild(opt);
+  }
+  if (classOptions.includes("3A")) {
+    fareClassSelect.value = "3A";
+  } else if (classOptions.includes("SL")) {
+    fareClassSelect.value = "SL";
+  }
+
+  fareBtn.disabled = validStops.length < 2;
 }
 
 function renderStopCard(stop, index, total) {
@@ -123,6 +219,7 @@ function renderStopCard(stop, index, total) {
 
 function renderTrainResult(data, cacheStatus) {
   const { train, stops } = data;
+  activeTrainNumber = train.number || "";
 
   trainNumberBadge.textContent = train.number || "—";
   trainNameEl.textContent = train.name || "Train ka naam uplabdh nahi";
@@ -148,6 +245,9 @@ function renderTrainResult(data, cacheStatus) {
   }
 
   renderRunDays(train.runDays);
+  renderClasses(train.classes);
+  populateFareOptions(stops, train.classes);
+  resetFareMessages();
 
   const cacheText = cacheStatus === "HIT" ? "Cached data (fast load)" : "Live RailRadar response";
   metaInfoEl.textContent = `Source: RailRadar API • ${cacheText}`;
@@ -160,6 +260,55 @@ function renderTrainResult(data, cacheStatus) {
   }
 
   resultSection.classList.remove("hidden");
+}
+
+function renderFareResult(payload, cacheStatus) {
+  const fare = payload.fare;
+  fareResultEl.replaceChildren();
+
+  const totalRow = document.createElement("div");
+  totalRow.className = "fare-total-row";
+  totalRow.appendChild(
+    createTextEl("span", "fare-total-label", `${fare.source} → ${fare.destination} (${fare.classCode})`)
+  );
+  totalRow.appendChild(
+    createTextEl("span", "fare-total-value", fare.totalFare !== null ? `₹${fare.totalFare}` : "—")
+  );
+  fareResultEl.appendChild(totalRow);
+
+  const list = document.createElement("ul");
+  list.className = "fare-breakdown-list";
+  const labels = [
+    ["baseFare", "Base Fare"],
+    ["reservationCharge", "Reservation Charge"],
+    ["superfastCharge", "Superfast Charge"],
+    ["tatkalFare", "Tatkal Charge"],
+    ["dynamicFare", "Dynamic Fare"],
+    ["cateringCharge", "Catering Charge"],
+    ["gst", "GST"],
+    ["otherCharge", "Other Charge"],
+  ];
+
+  for (const [key, title] of labels) {
+    const val = fare.breakdown?.[key];
+    if (val !== null && val !== undefined && val > 0) {
+      const li = document.createElement("li");
+      li.className = "fare-breakdown-item";
+      li.appendChild(createTextEl("span", "", title));
+      li.appendChild(createTextEl("span", "", `₹${val}`));
+      list.appendChild(li);
+    }
+  }
+
+  const cacheNote = createTextEl(
+    "li",
+    "meta-info",
+    `Quota: ${fare.quotaCode} • ${cacheStatus === "HIT" ? "Cached fare" : "Live RailRadar fare"}`
+  );
+  list.appendChild(cacheNote);
+
+  fareResultEl.appendChild(list);
+  fareResultEl.classList.remove("hidden");
 }
 
 async function fetchTrainDetails(trainNumber) {
@@ -196,6 +345,53 @@ async function fetchTrainDetails(trainNumber) {
   }
 }
 
+async function fetchFareDetails() {
+  resetFareMessages();
+
+  const source = fareSourceSelect.value;
+  const destination = fareDestinationSelect.value;
+  const classCode = fareClassSelect.value;
+  const quotaCode = fareQuotaSelect.value;
+  const date = fareDateInput.value;
+
+  if (!activeTrainNumber || !source || !destination || source === destination) {
+    fareErrorEl.textContent = "Kripya alag-alag From aur To station chunein.";
+    fareErrorEl.classList.remove("hidden");
+    return;
+  }
+
+  setFareLoading(true);
+  try {
+    const params = new URLSearchParams({
+      number: activeTrainNumber,
+      source,
+      destination,
+      date,
+      classCode,
+      quotaCode,
+    });
+    const response = await fetch(`/api/fare?${params.toString()}`, {
+      headers: { Accept: "application/json" },
+    });
+
+    const cacheStatus = response.headers.get("X-Cache") || "";
+    const payload = await response.json().catch(() => null);
+
+    if (!response.ok || !payload?.ok) {
+      fareErrorEl.textContent = payload?.error || "Fare jankari laane mein samasya aayi.";
+      fareErrorEl.classList.remove("hidden");
+      return;
+    }
+
+    renderFareResult(payload, cacheStatus);
+  } catch {
+    fareErrorEl.textContent = "Network error aaya hai. Dobara try karein.";
+    fareErrorEl.classList.remove("hidden");
+  } finally {
+    setFareLoading(false);
+  }
+}
+
 numberInput.addEventListener("input", () => {
   numberInput.value = numberInput.value.replace(/\D/g, "").slice(0, 5);
 });
@@ -205,6 +401,13 @@ form.addEventListener("submit", (event) => {
   const trainNumber = numberInput.value.trim();
   fetchTrainDetails(trainNumber);
 });
+
+fareForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  fetchFareDetails();
+});
+
+setTomorrowDefaultDate();
 
 // Agar URL mein ?train=12919 ho to page khulte hi load karein
 const initialTrain = new URLSearchParams(window.location.search).get("train")?.trim();

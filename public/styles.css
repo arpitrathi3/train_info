@@ -8,12 +8,17 @@
   --primary: #1d4ed8;
   --primary-hover: #1e40af;
   --primary-soft: #eff6ff;
+  --irctc: #ea580c;
+  --irctc-hover: #c2410c;
   --warn-bg: #fff7ed;
   --warn-border: #fed7aa;
   --warn-text: #9a3412;
   --error-bg: #fef2f2;
   --error-border: #fecaca;
   --error-text: #991b1b;
+  --success-bg: #f0fdf4;
+  --success-border: #bbf7d0;
+  --success-text: #166534;
   --start-dot: #16a34a;
   --mid-dot: #2563eb;
   --end-dot: #dc2626;
@@ -175,12 +180,17 @@ body {
   margin-top: 18px;
 }
 
-.train-summary-card {
+.train-summary-card,
+.fare-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
   box-shadow: var(--shadow);
+}
+
+.fare-card {
+  margin-top: 14px;
 }
 
 .train-top-row {
@@ -224,7 +234,8 @@ body {
   color: var(--text-muted);
 }
 
-.run-days {
+.run-days,
+.train-classes {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -241,10 +252,167 @@ body {
   color: var(--primary);
 }
 
+.class-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
 .meta-info {
   margin: 0;
   font-size: 0.82rem;
   color: var(--text-muted);
+}
+
+.action-row {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.irctc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--irctc);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.98rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.irctc-btn:hover {
+  background: var(--irctc-hover);
+}
+
+.irctc-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.fare-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fare-header h3 {
+  margin: 0;
+  font-size: 1.06rem;
+}
+
+.fare-tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.fare-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.field-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.field-group select,
+.field-group input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 0.94rem;
+  font-family: inherit;
+}
+
+.fare-submit-btn {
+  width: 100%;
+  min-height: 46px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fare-submit-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.fare-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.fare-result {
+  margin-top: 14px;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.fare-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fare-total-label {
+  font-weight: 700;
+  color: var(--success-text);
+}
+
+.fare-total-value {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--success-text);
+}
+
+.fare-breakdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--success-border);
+  display: grid;
+  gap: 4px;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.fare-breakdown-item {
+  display: flex;
+  justify-content: space-between;
 }
 
 .stops-header {
@@ -391,5 +559,15 @@ body {
   .input-row button {
     flex: 0 0 auto;
     min-width: 170px;
+  }
+
+  .action-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .fare-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
