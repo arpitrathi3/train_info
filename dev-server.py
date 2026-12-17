@@ -21,7 +21,8 @@ DEV_VARS_PATH = ROOT_DIR / ".dev.vars"
 HOST = "127.0.0.1"
 PORT = 8788
 RAILRADAR_BASE_URL = "https://api.railradar.in/v1"
-CACHE_TTL_SECONDS = 21600  # 6 hours
+CACHE_TTL_SECONDS = 21600  # 6 hours for train schedule
+FARE_CACHE_TTL_SECONDS = 86400  # 24 hours for fare so free quota lasts longer
 
 ALLOWED_CLASSES = {"1A", "2A", "3A", "3E", "CC", "EC", "SL", "2S"}
 ALLOWED_QUOTAS = {"GN", "TQ", "PT", "LD", "SS"}
@@ -116,6 +117,27 @@ def normalize_fare_response(payload: dict, query: dict) -> dict:
                     }
                 )
 
+    active_class = data.get("classCode") or query["classCode"]
+    class_map: dict[str, dict] = {}
+
+    for item in available_classes:
+        cls_code = item["classCode"]
+        class_map[cls_code] = {
+            "classCode": cls_code,
+            "className": item.get("className"),
+            "totalFare": item["totalFare"],
+            "breakdown": normalized_breakdown if cls_code == active_class else None,
+        }
+
+    if active_class and total_fare is not None:
+        existing = class_map.get(active_class) or {}
+        class_map[active_class] = {
+            "classCode": active_class,
+            "className": existing.get("className"),
+            "totalFare": total_fare,
+            "breakdown": normalized_breakdown,
+        }
+
     return {
         "ok": True,
         "fare": {
@@ -124,12 +146,13 @@ def normalize_fare_response(payload: dict, query: dict) -> dict:
             "source": data.get("source") or query["source"],
             "destination": data.get("destination") or query["destination"],
             "journeyDate": data.get("journeyDate") or query["date"],
-            "classCode": data.get("classCode") or query["classCode"],
+            "classCode": active_class,
             "quotaCode": data.get("quotaCode") or query["quotaCode"],
             "distance": to_number_or_null(data.get("distance")),
             "totalFare": total_fare,
             "breakdown": normalized_breakdown,
             "availableClasses": available_classes,
+            "classFares": list(class_map.values()),
         },
         "fetchedAt": datetime.now(timezone.utc).isoformat(),
     }
@@ -317,7 +340,7 @@ class TrainHandler(BaseHTTPRequestHandler):
                 cached[1],
                 status=200,
                 extra_headers={
-                    "Cache-Control": f"public, max-age={CACHE_TTL_SECONDS}",
+                    "Cache-Control": f"public, max-age={FARE_CACHE_TTL_SECONDS}",
                     "X-Cache": "HIT",
                 },
             )
@@ -372,23 +395,30 @@ class TrainHandler(BaseHTTPRequestHandler):
                     {
                         "ok": False,
                         "code": "PLAN_UPGRADE_REQUIRED",
-                        "error": (
-                            "RailRadar ka Fare API aapke current free API plan par uplabdh nahi hai "
-                            "(Developer/Growth/Scale plan chahiye). Isliye fake fare nahi dikhaya ja raha — "
-                            "aap 'Book on IRCTC' button se official IRCTC par live fare dekh sakte hain."
+                        "error": "Fare abhi uplabdh nahi hai.",
+                        "detail": (
+                            "RailRadar Fare endpoint abhi aapke free API plan par active nahi hai "
+                            "(Developer/Growth/Scale plan chahiye)."
                         ),
                     },
                     status=403,
                 )
                 return
             if status_code == 404:
-                self.send_json({"ok": False, "error": "Is route ya class ke liye fare data nahi mila."}, status=404)
+                self.send_json({"ok": False, "error": "Fare abhi uplabdh nahi hai."}, status=404)
                 return
             if status_code == 429:
-                self.send_json({"ok": False, "error": "API limit poori ho gayi hai. Thodi der baad try karein."}, status=429)
+                self.send_json(
+                    {"ok": False, "error": "Fare abhi uplabdh nahi hai. API limit poori ho gayi hai, thodi der baad try karein."},
+                    status=429,
+                )
                 return
             self.send_json(
-                {"ok": False, "error": error_obj.get("message") or "RailRadar se fare data laane mein dikkat aayi."},
+                {
+                    "ok": False,
+                    "error": "Fare abhi uplabdh nahi hai.",
+                    "detail": error_obj.get("message"),
+                },
                 status=status_code if 400 <= status_code < 500 else 502,
             )
             return
@@ -405,17 +435,17 @@ class TrainHandler(BaseHTTPRequestHandler):
             },
         )
         if normalized["fare"]["totalFare"] is None and not normalized["fare"]["availableClasses"]:
-            self.send_json({"ok": False, "error": "RailRadar se is route ka fare amount nahi mila."}, status=404)
+            self.send_json({"ok": False, "error": "Fare abhi uplabdh nahi hai."}, status=404)
             return
 
         encoded = json.dumps(normalized).encode("utf-8")
-        FARE_CACHE[cache_key] = (time.time() + CACHE_TTL_SECONDS, encoded)
+        FARE_CACHE[cache_key] = (time.time() + FARE_CACHE_TTL_SECONDS, encoded)
 
         self.send_json(
             encoded,
             status=200,
             extra_headers={
-                "Cache-Control": f"public, max-age={CACHE_TTL_SECONDS}",
+                "Cache-Control": f"public, max-age={FARE_CACHE_TTL_SECONDS}",
                 "X-Cache": "MISS",
             },
         )

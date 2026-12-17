@@ -262,52 +262,88 @@ function renderTrainResult(data, cacheStatus) {
   resultSection.classList.remove("hidden");
 }
 
+function formatBreakdownSummary(breakdown) {
+  if (!breakdown) return "—";
+  const parts = [];
+  const labels = [
+    ["baseFare", "Base"],
+    ["reservationCharge", "Res"],
+    ["superfastCharge", "SF"],
+    ["tatkalFare", "Tatkal"],
+    ["dynamicFare", "Dynamic"],
+    ["cateringCharge", "Catering"],
+    ["gst", "GST"],
+    ["otherCharge", "Other"],
+  ];
+
+  for (const [key, shortName] of labels) {
+    const val = breakdown[key];
+    if (val !== null && val !== undefined && val > 0) {
+      parts.push(`${shortName} ₹${val}`);
+    }
+  }
+  return parts.length > 0 ? parts.join(" + ") : "—";
+}
+
 function renderFareResult(payload, cacheStatus) {
   const fare = payload.fare;
   fareResultEl.replaceChildren();
 
-  const totalRow = document.createElement("div");
-  totalRow.className = "fare-total-row";
-  totalRow.appendChild(
-    createTextEl("span", "fare-total-label", `${fare.source} → ${fare.destination} (${fare.classCode})`)
+  const headerRow = document.createElement("div");
+  headerRow.className = "fare-total-row";
+  headerRow.appendChild(
+    createTextEl("span", "fare-total-label", `${fare.source} → ${fare.destination} (${fare.quotaCode})`)
   );
-  totalRow.appendChild(
-    createTextEl("span", "fare-total-value", fare.totalFare !== null ? `₹${fare.totalFare}` : "—")
+  headerRow.appendChild(
+    createTextEl(
+      "span",
+      "meta-info",
+      cacheStatus === "HIT" ? "Cached fare (24h)" : "Live RailRadar fare"
+    )
   );
-  fareResultEl.appendChild(totalRow);
+  fareResultEl.appendChild(headerRow);
 
-  const list = document.createElement("ul");
-  list.className = "fare-breakdown-list";
-  const labels = [
-    ["baseFare", "Base Fare"],
-    ["reservationCharge", "Reservation Charge"],
-    ["superfastCharge", "Superfast Charge"],
-    ["tatkalFare", "Tatkal Charge"],
-    ["dynamicFare", "Dynamic Fare"],
-    ["cateringCharge", "Catering Charge"],
-    ["gst", "GST"],
-    ["otherCharge", "Other Charge"],
-  ];
+  const rows = Array.isArray(fare.classFares) && fare.classFares.length > 0
+    ? fare.classFares
+    : fare.totalFare !== null
+      ? [{ classCode: fare.classCode, className: null, totalFare: fare.totalFare, breakdown: fare.breakdown }]
+      : [];
 
-  for (const [key, title] of labels) {
-    const val = fare.breakdown?.[key];
-    if (val !== null && val !== undefined && val > 0) {
-      const li = document.createElement("li");
-      li.className = "fare-breakdown-item";
-      li.appendChild(createTextEl("span", "", title));
-      li.appendChild(createTextEl("span", "", `₹${val}`));
-      list.appendChild(li);
-    }
+  if (rows.length === 0) {
+    fareErrorEl.textContent = "Fare abhi uplabdh nahi hai";
+    fareErrorEl.classList.remove("hidden");
+    fareResultEl.classList.add("hidden");
+    return;
   }
 
-  const cacheNote = createTextEl(
-    "li",
-    "meta-info",
-    `Quota: ${fare.quotaCode} • ${cacheStatus === "HIT" ? "Cached fare" : "Live RailRadar fare"}`
-  );
-  list.appendChild(cacheNote);
+  const tableWrap = document.createElement("div");
+  tableWrap.className = "fare-table-wrap";
 
-  fareResultEl.appendChild(list);
+  const table = document.createElement("table");
+  table.className = "fare-table";
+
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  headRow.appendChild(createTextEl("th", "", "Class"));
+  headRow.appendChild(createTextEl("th", "", "Fare"));
+  headRow.appendChild(createTextEl("th", "", "Details"));
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    const classLabel = row.className ? `${row.classCode} (${row.className})` : row.classCode;
+    tr.appendChild(createTextEl("td", "", classLabel || "—"));
+    tr.appendChild(
+      createTextEl("td", "fare-amount-cell", row.totalFare !== null ? `₹${row.totalFare}` : "—")
+    );
+    tr.appendChild(createTextEl("td", "", formatBreakdownSummary(row.breakdown)));
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  tableWrap.appendChild(table);
+  fareResultEl.appendChild(tableWrap);
   fareResultEl.classList.remove("hidden");
 }
 
@@ -378,14 +414,15 @@ async function fetchFareDetails() {
     const payload = await response.json().catch(() => null);
 
     if (!response.ok || !payload?.ok) {
-      fareErrorEl.textContent = payload?.error || "Fare jankari laane mein samasya aayi.";
+      const msg = payload?.detail ? `${payload.error} (${payload.detail})` : (payload?.error || "Fare abhi uplabdh nahi hai");
+      fareErrorEl.textContent = msg;
       fareErrorEl.classList.remove("hidden");
       return;
     }
 
     renderFareResult(payload, cacheStatus);
   } catch {
-    fareErrorEl.textContent = "Network error aaya hai. Dobara try karein.";
+    fareErrorEl.textContent = "Fare abhi uplabdh nahi hai";
     fareErrorEl.classList.remove("hidden");
   } finally {
     setFareLoading(false);

@@ -1,5 +1,5 @@
 const RAILRADAR_BASE_URL = "https://api.railradar.in/v1";
-const CACHE_TTL_SECONDS = 21600; // 6 hours cache for valid fare responses
+const CACHE_TTL_SECONDS = 86400; // 24 hours cache so 500 req/month free quota jaldi khatam na ho
 const ALLOWED_CLASSES = new Set(["1A", "2A", "3A", "3E", "CC", "EC", "SL", "2S"]);
 const ALLOWED_QUOTAS = new Set(["GN", "TQ", "PT", "LD", "SS"]);
 
@@ -46,6 +46,30 @@ function normalizeFareResponse(payload, query) {
         .filter((item) => item.classCode && item.totalFare !== null)
     : [];
 
+  const activeClassCode = data.classCode || query.classCode;
+  const classMap = new Map();
+
+  for (const item of availableClasses) {
+    classMap.set(item.classCode, {
+      classCode: item.classCode,
+      className: item.className,
+      totalFare: item.totalFare,
+      breakdown: item.classCode === activeClassCode ? normalizedBreakdown : null,
+    });
+  }
+
+  if (activeClassCode && totalFare !== null) {
+    const existing = classMap.get(activeClassCode);
+    classMap.set(activeClassCode, {
+      classCode: activeClassCode,
+      className: existing?.className || null,
+      totalFare,
+      breakdown: normalizedBreakdown,
+    });
+  }
+
+  const classFares = Array.from(classMap.values());
+
   return {
     ok: true,
     fare: {
@@ -54,12 +78,13 @@ function normalizeFareResponse(payload, query) {
       source: data.source || query.source,
       destination: data.destination || query.destination,
       journeyDate: data.journeyDate || query.date,
-      classCode: data.classCode || query.classCode,
+      classCode: activeClassCode,
       quotaCode: data.quotaCode || query.quotaCode,
       distance: toNumberOrNull(data.distance),
       totalFare,
       breakdown: normalizedBreakdown,
       availableClasses,
+      classFares,
     },
     fetchedAt: new Date().toISOString(),
   };
@@ -157,28 +182,30 @@ export async function onRequestGet(context) {
         {
           ok: false,
           code: "PLAN_UPGRADE_REQUIRED",
-          error:
-            "RailRadar ka Fare API aapke current free API plan par uplabdh nahi hai (Developer/Growth/Scale plan chahiye). Isliye fake fare nahi dikhaya ja raha — aap 'Book on IRCTC' button se official IRCTC par live fare dekh sakte hain.",
+          error: "Fare abhi uplabdh nahi hai.",
+          detail:
+            "RailRadar Fare endpoint abhi aapke free API plan par active nahi hai (Developer/Growth/Scale plan chahiye).",
         },
         403
       );
     }
     if (upstream.status === 404) {
       return jsonResponse(
-        { ok: false, error: "Is route ya class ke liye fare data nahi mila." },
+        { ok: false, error: "Fare abhi uplabdh nahi hai." },
         404
       );
     }
     if (upstream.status === 429) {
       return jsonResponse(
-        { ok: false, error: "API limit poori ho gayi hai. Thodi der baad try karein." },
+        { ok: false, error: "Fare abhi uplabdh nahi hai. API limit poori ho gayi hai, thodi der baad try karein." },
         429
       );
     }
     return jsonResponse(
       {
         ok: false,
-        error: payload?.error?.message || "RailRadar se fare data laane mein dikkat aayi.",
+        error: "Fare abhi uplabdh nahi hai.",
+        detail: payload?.error?.message || null,
       },
       upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502
     );

@@ -415,6 +415,53 @@ body {
   justify-content: space-between;
 }
 
+.fare-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.fare-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--success-border);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 0.9rem;
+}
+
+.fare-table th,
+.fare-table td {
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.fare-table th {
+  background: var(--surface-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.fare-table tr:last-child td {
+  border-bottom: none;
+}
+
+.fare-amount-cell {
+  font-weight: 700;
+  color: var(--success-text);
+  white-space: nowrap;
+}
+
+.fare-disclaimer {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
 .stops-header {
   display: flex;
   justify-content: space-between;
