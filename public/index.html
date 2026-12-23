@@ -11,240 +11,179 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <section class="hero-banner" aria-label="TrainJankari search hero">
+  <div class="page-bg" aria-hidden="true">
     <img
-      id="hero-bg-img"
-      class="hero-bg-img"
+      id="page-bg-img"
+      class="page-bg-img"
       src="/images/hero-train.jpg"
       alt=""
-      aria-hidden="true"
       decoding="async"
       fetchpriority="high"
     >
-    <div class="hero-overlay" aria-hidden="true"></div>
+    <div class="page-bg-overlay"></div>
+  </div>
 
-    <div class="hero-inner">
-      <div class="top-bar">
-        <span class="brand-badge">TrainJankari</span>
-        <span class="top-disclaimer-pill">Official IRCTC website nahi hai</span>
-      </div>
+  <div class="app-shell">
+    <header class="top-bar">
+      <span class="brand-badge">TrainJankari</span>
+      <span class="top-disclaimer-pill">Official IRCTC website nahi hai</span>
+    </header>
 
-      <div class="hero-center">
-        <h1>Train Route, Timing aur Fare Ek Jagah</h1>
-        <p class="hero-subtitle">
-          Apna 5-digit train number daalein aur turant train ka naam, prakaar, station timing aur fare dekhein.
-        </p>
+    <section class="hero-section" aria-label="TrainJankari search">
+      <h1>Train Number ya Naam se Route, Timing aur Fare</h1>
+      <p class="hero-subtitle">
+        Train ka 5-digit number ya naam daalein — turant route, station timing aur fare dekhein.
+      </p>
 
-        <section class="search-card" aria-label="Train search">
-          <form id="train-form" novalidate>
-            <label for="train-number" class="input-label">Train Number (5 digits)</label>
-            <div class="input-row">
+      <div class="search-card">
+        <form id="train-form" novalidate>
+          <label for="train-query" class="input-label">Train Number ya Naam</label>
+          <div class="input-row">
+            <div class="autocomplete-wrap">
               <input
-                id="train-number"
-                name="number"
-                type="text"
-                inputmode="numeric"
-                pattern="[0-9]{5}"
-                maxlength="5"
+                id="train-query"
+                name="q"
+                type="search"
+                inputmode="search"
+                maxlength="60"
                 autocomplete="off"
-                placeholder="Jaise: 12919"
+                placeholder="Jaise: 12919 ya Rajdhani"
                 aria-describedby="input-hint"
+                aria-expanded="false"
+                aria-controls="search-suggestions"
                 required
               >
-              <button id="search-btn" type="submit">Jankari Dekhein</button>
+              <ul id="search-suggestions" class="suggestions-list hidden" role="listbox" aria-label="Train suggestions"></ul>
             </div>
-            <p id="input-hint" class="input-hint">Sirf 5 number daalein (udaaharan: 22436, 12951, 12002, 12919).</p>
-          </form>
-
-          <div id="recent-searches-box" class="recent-box hidden" aria-label="Recent searches">
-            <div class="recent-header">
-              <span class="recent-title">Recent searches</span>
-              <button id="clear-recent-btn" class="clear-recent-btn" type="button">Clear</button>
-            </div>
-            <div id="recent-searches-list" class="recent-list"></div>
+            <button id="search-btn" type="submit">Jankari Dekhein</button>
           </div>
-        </section>
-      </div>
-    </div>
-  </section>
-
-  <main class="page-content">
-    <div id="status-box" class="status-box hidden" aria-live="polite"></div>
-    <div id="error-box" class="error-box hidden" role="alert"></div>
-
-    <section id="result-section" class="result-section hidden" aria-label="Train ki jankari">
-      <article class="train-summary-card">
-        <div class="train-top-row">
-          <span id="train-number-badge" class="train-badge"></span>
-          <span id="train-inferred-type-badge" class="saffron-badge hidden"></span>
-          <span id="train-type-badge" class="type-badge hidden"></span>
-        </div>
-        <h2 id="train-name" class="train-name"></h2>
-        <p id="train-route-summary" class="route-summary hidden"></p>
-        <div id="run-days" class="run-days hidden"></div>
-        <div id="train-classes" class="train-classes hidden"></div>
-        <p id="meta-info" class="meta-info"></p>
-
-        <div class="action-row">
-          <a
-            id="irctc-book-btn"
-            class="irctc-btn"
-            href="https://www.irctc.co.in/nget/train-search"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Book on IRCTC ↗
-          </a>
-          <span class="irctc-note">Official IRCTC booking website naye tab mein khulegi</span>
-        </div>
-      </article>
-
-      <article class="fare-card" aria-label="Train fare check">
-        <div class="fare-header">
-          <h3>Train Fare Check</h3>
-          <span class="fare-tag">RailRadar Live Fare</span>
-        </div>
-        <form id="fare-form" class="fare-form" novalidate>
-          <div class="fare-grid">
-            <div class="field-group">
-              <label for="fare-source">From Station</label>
-              <select id="fare-source" name="source" required></select>
-            </div>
-            <div class="field-group">
-              <label for="fare-destination">To Station</label>
-              <select id="fare-destination" name="destination" required></select>
-            </div>
-            <div class="field-group">
-              <label for="fare-class">Class</label>
-              <select id="fare-class" name="classCode" required></select>
-            </div>
-            <div class="field-group">
-              <label for="fare-quota">Quota</label>
-              <select id="fare-quota" name="quotaCode" required>
-                <option value="GN">GN — General</option>
-                <option value="TQ">TQ — Tatkal</option>
-                <option value="LD">LD — Ladies</option>
-                <option value="SS">SS — Senior Citizen</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="fare-date">Journey Date</label>
-              <input id="fare-date" name="date" type="date" required>
-            </div>
-          </div>
-          <button id="fare-btn" class="fare-submit-btn" type="submit">Fare Dekhein</button>
+          <p id="input-hint" class="input-hint">5-digit train number (jaise 12919) ya train ka naam (jaise Vande Bharat) likhein.</p>
         </form>
 
-        <div id="fare-status" class="status-box hidden" aria-live="polite"></div>
-        <div id="fare-error" class="error-box hidden" role="alert"></div>
-        <div id="fare-result" class="fare-result hidden"></div>
-        <p class="fare-disclaimer">Fare indicative hai, pakka fare IRCTC par check karein.</p>
-      </article>
+        <div class="chips-bar" aria-label="Train type quick search">
+          <button type="button" class="type-chip" data-query="Vande Bharat">Vande Bharat</button>
+          <button type="button" class="type-chip" data-query="Duronto">Duronto</button>
+          <button type="button" class="type-chip" data-query="Rajdhani">Rajdhani</button>
+          <button type="button" class="type-chip" data-query="Shatabdi">Shatabdi</button>
+          <button type="button" class="type-chip" data-query="Mail">Mail</button>
+          <button type="button" class="type-chip" data-query="Superfast Express">Superfast Express</button>
+          <button type="button" class="type-chip" data-query="Humsafar">Humsafar</button>
+        </div>
 
-      <div class="stops-header">
-        <h3>Route aur Station Timing</h3>
-        <span id="stops-count" class="stops-count"></span>
-      </div>
-
-      <ol id="stops-list" class="stops-list"></ol>
-    </section>
-
-    <section class="info-section" aria-label="Popular trains">
-      <div class="section-heading">
-        <h2>Popular Trains</h2>
-        <p>Kisi bhi train par click karke turant uska route aur timing dekhein.</p>
-      </div>
-      <div id="popular-trains-list" class="popular-grid"></div>
-    </section>
-
-    <section class="info-section" aria-label="Train ke prakaar">
-      <div class="section-heading">
-        <h2>Train ke Prakaar</h2>
-        <p>Indian Railways ki pramukh trains aur unke coach classes ki aasan jankari.</p>
-      </div>
-
-      <div class="train-types-grid">
-        <article class="train-type-card">
-          <h3>Vande Bharat</h3>
-          <p>Bharat ki semi-high-speed modern chair-car train, jo kam samay mein tezi aur comfort ke saath day-journey karwati hai.</p>
-          <div class="class-chip-row">
-            <span class="class-chip">CC</span>
-            <span class="class-chip">EC</span>
+        <div id="recent-searches-box" class="recent-box hidden" aria-label="Recent searches">
+          <div class="recent-header">
+            <span class="recent-title">Recent searches</span>
+            <button id="clear-recent-btn" class="clear-recent-btn" type="button">Clear</button>
           </div>
-        </article>
-
-        <article class="train-type-card">
-          <h3>Rajdhani</h3>
-          <p>Rajdhaniyon ko Delhi se jodne wali premium, fully AC superfast train jisme high priority aur meals suvidha milti hai.</p>
-          <div class="class-chip-row">
-            <span class="class-chip">1A</span>
-            <span class="class-chip">2A</span>
-            <span class="class-chip">3A</span>
-          </div>
-        </article>
-
-        <article class="train-type-card">
-          <h3>Shatabdi</h3>
-          <p>Din mein chalne wali tez intercity AC chair-car train jo subah jaakar raat tak wapas aane ke safar ke liye best hai.</p>
-          <div class="class-chip-row">
-            <span class="class-chip">CC</span>
-            <span class="class-chip">EC</span>
-          </div>
-        </article>
-
-        <article class="train-type-card">
-          <h3>Jan Shatabdi</h3>
-          <p>Shatabdi jaisi tez intercity train kam kiraye mein, jisme AC aur Non-AC dono seating coaches uplabdh hote hain.</p>
-          <div class="class-chip-row">
-            <span class="class-chip">2S</span>
-            <span class="class-chip">CC</span>
-          </div>
-        </article>
-
-        <article class="train-type-card">
-          <h3>Duronto (AC Duronto)</h3>
-          <p>Lambe route ki kam-halt wali tez train jo bade shehron ko seedha aur kam samay mein aapas mein jodti hai.</p>
-          <div class="class-chip-row">
-            <span class="class-chip">1A</span>
-            <span class="class-chip">2A</span>
-            <span class="class-chip">3A</span>
-          </div>
-        </article>
-
-        <article class="train-type-card">
-          <h3>Garib Rath</h3>
-          <p>Kam budget mein air-conditioned safar dene wali affordable superfast train jo aam yaatriyon ke liye popular hai.</p>
-          <div class="class-chip-row">
-            <span class="class-chip">3A</span>
-            <span class="class-chip">CC</span>
-          </div>
-        </article>
-
-        <article class="train-type-card">
-          <h3>Tejas</h3>
-          <p>Modern amenities, automatic doors aur LED screens ke saath chalne wali high-speed premium train.</p>
-          <div class="class-chip-row">
-            <span class="class-chip">CC</span>
-            <span class="class-chip">EC</span>
-          </div>
-        </article>
-
-        <article class="train-type-card">
-          <h3>Humsafar</h3>
-          <p>Sirf 3-tier AC coaches wali modern overnight train jisme CCTV, charging points aur comfortable berths milte hain.</p>
-          <div class="class-chip-row">
-            <span class="class-chip">3A</span>
-          </div>
-        </article>
+          <div id="recent-searches-list" class="recent-list"></div>
+        </div>
       </div>
     </section>
+
+    <main class="page-content">
+      <div id="status-box" class="status-box hidden" aria-live="polite"></div>
+      <div id="error-box" class="error-box hidden" role="alert"></div>
+
+      <section id="search-results-section" class="search-results-section hidden" aria-label="Matching trains">
+        <div class="section-heading light-heading">
+          <h2 id="search-results-title">Milti-Julti Trains</h2>
+          <p>Kisi bhi train par click karke uska poora route, timing aur fare dekhein.</p>
+        </div>
+        <div id="search-results-list" class="search-results-grid"></div>
+      </section>
+
+      <section id="result-section" class="result-section hidden" aria-label="Train ki jankari">
+        <article class="train-summary-card">
+          <div class="train-top-row">
+            <span id="train-number-badge" class="train-badge"></span>
+            <span id="train-inferred-type-badge" class="saffron-badge hidden"></span>
+            <span id="train-type-badge" class="type-badge hidden"></span>
+          </div>
+          <h2 id="train-name" class="train-name"></h2>
+          <p id="train-route-summary" class="route-summary hidden"></p>
+          <div id="run-days" class="run-days hidden"></div>
+          <div id="train-classes" class="train-classes hidden"></div>
+          <p id="meta-info" class="meta-info"></p>
+
+          <div class="action-row">
+            <a
+              id="irctc-book-btn"
+              class="irctc-btn"
+              href="https://www.irctc.co.in/nget/train-search"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Book on IRCTC ↗
+            </a>
+            <span class="irctc-note">Official IRCTC booking website naye tab mein khulegi</span>
+          </div>
+        </article>
+
+        <article class="fare-card" aria-label="Train fare check">
+          <div class="fare-header">
+            <h3>Train Fare Check</h3>
+            <span class="fare-tag">RailRadar Live Fare</span>
+          </div>
+          <form id="fare-form" class="fare-form" novalidate>
+            <div class="fare-grid">
+              <div class="field-group">
+                <label for="fare-source">From Station</label>
+                <select id="fare-source" name="source" required></select>
+              </div>
+              <div class="field-group">
+                <label for="fare-destination">To Station</label>
+                <select id="fare-destination" name="destination" required></select>
+              </div>
+              <div class="field-group">
+                <label for="fare-class">Class</label>
+                <select id="fare-class" name="classCode" required></select>
+              </div>
+              <div class="field-group">
+                <label for="fare-quota">Quota</label>
+                <select id="fare-quota" name="quotaCode" required>
+                  <option value="GN">GN — General</option>
+                  <option value="TQ">TQ — Tatkal</option>
+                  <option value="LD">LD — Ladies</option>
+                  <option value="SS">SS — Senior Citizen</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="fare-date">Journey Date</label>
+                <input id="fare-date" name="date" type="date" required>
+              </div>
+            </div>
+            <button id="fare-btn" class="fare-submit-btn" type="submit">Fare Dekhein</button>
+          </form>
+
+          <div id="fare-status" class="status-box hidden" aria-live="polite"></div>
+          <div id="fare-error" class="error-box hidden" role="alert"></div>
+          <div id="fare-result" class="fare-result hidden"></div>
+          <p class="fare-disclaimer">Fare indicative hai, pakka fare IRCTC par check karein.</p>
+        </article>
+
+        <div class="stops-header">
+          <h3>Route aur Station Timing</h3>
+          <span id="stops-count" class="stops-count"></span>
+        </div>
+
+        <ol id="stops-list" class="stops-list"></ol>
+      </section>
+
+      <section class="info-section" aria-label="Popular trains">
+        <div class="section-heading light-heading">
+          <h2>Popular Trains</h2>
+          <p>Kisi bhi train par click karke turant uska route aur timing dekhein.</p>
+        </div>
+        <div id="popular-trains-list" class="popular-grid"></div>
+      </section>
+    </main>
 
     <footer class="site-footer">
       <p>
         <strong>Disclaimer:</strong> TrainJankari official IRCTC website nahi hai. Fare indicative hai, pakka fare IRCTC par check karein.
       </p>
     </footer>
-  </main>
+  </div>
 
   <script src="/app.js" defer></script>
 </body>

@@ -23,6 +23,7 @@ PORT = 8788
 RAILRADAR_BASE_URL = "https://api.railradar.in/v1"
 CACHE_TTL_SECONDS = 21600  # 6 hours for train schedule
 FARE_CACHE_TTL_SECONDS = 86400  # 24 hours for fare so free quota lasts longer
+SEARCH_CACHE_TTL_SECONDS = 86400  # 24 hours for train name search
 
 ALLOWED_CLASSES = {"1A", "2A", "3A", "3E", "CC", "EC", "SL", "2S"}
 ALLOWED_QUOTAS = {"GN", "TQ", "PT", "LD", "SS"}
@@ -30,6 +31,7 @@ ALLOWED_QUOTAS = {"GN", "TQ", "PT", "LD", "SS"}
 # Simple in-memory caches: {cache_key: (expires_at, payload_bytes)}
 TRAIN_CACHE: dict[str, tuple[float, bytes]] = {}
 FARE_CACHE: dict[str, tuple[float, bytes]] = {}
+SEARCH_CACHE: dict[str, tuple[float, bytes]] = {}
 
 
 def load_railradar_key() -> str:
@@ -450,6 +452,118 @@ class TrainHandler(BaseHTTPRequestHandler):
             },
         )
 
+    def handle_search_api(self, query_string: str) -> None:
+        params = urllib.parse.parse_qs(query_string)
+        raw_query = (params.get("q", [""])[0]).strip()
+
+        if len(raw_query) < 2 or len(raw_query) > 60:
+            self.send_json(
+                {"ok": False, "error": "Train khojne ke liye kam se kam 2 akshar ya train number daalein."},
+                status=400,
+            )
+            return
+
+        api_key = load_railradar_key()
+        if not api_key or api_key.startswith("rg_yahan_"):
+            self.send_json(
+                {"ok": False, "error": "Server par RAILRADAR_API_KEY secret set nahi hai."},
+                status=500,
+            )
+            return
+
+        norm_query = re.sub(r"\s+", " ", raw_query).lower()
+        cached = SEARCH_CACHE.get(norm_query)
+        if cached and cached[0] > time.time():
+            self.send_json(
+                cached[1],
+                status=200,
+                extra_headers={
+                    "Cache-Control": f"public, max-age={SEARCH_CACHE_TTL_SECONDS}",
+                    "X-Cache": "HIT",
+                },
+            )
+            return
+
+        query_params = urllib.parse.urlencode({"q": raw_query, "limit": "10"})
+        upstream_url = f"{RAILRADAR_BASE_URL}/lookup/search/trains?{query_params}"
+        req = urllib.request.Request(
+            upstream_url,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Accept": "application/json",
+                "User-Agent": "TrainJankariLocalDev/1.0",
+            },
+            method="GET",
+        )
+
+        status_code = 200
+        raw_payload = ""
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                status_code = resp.status
+                raw_payload = resp.read().decode("utf-8")
+        except urllib.error.HTTPError as err:
+            status_code = err.code
+            raw_payload = err.read().decode("utf-8", errors="replace")
+        except Exception:
+            self.send_json({"ok": False, "error": "RailRadar search service se connection nahi ho paya."}, status=502)
+            return
+
+        try:
+            payload = json.loads(raw_payload) if raw_payload else {}
+        except json.JSONDecodeError:
+            payload = {}
+
+        if status_code >= 400 or payload.get("success") is False:
+            if status_code == 429:
+                self.send_json({"ok": False, "error": "Abhi search API limit poori ho gayi hai. Thodi der baad try karein."}, status=429)
+                return
+            if status_code in (401, 403):
+                self.send_json({"ok": False, "error": "API key galat hai ya search endpoint par active nahi hai."}, status=502)
+                return
+            err_msg = (payload.get("error") or {}).get("message") if isinstance(payload.get("error"), dict) else None
+            self.send_json({"ok": False, "error": err_msg or "Train search karne mein dikkat aayi."}, status=502)
+            return
+
+        raw_list = payload.get("data") if isinstance(payload.get("data"), list) else []
+        results = []
+        for item in raw_list:
+            if not isinstance(item, dict):
+                continue
+            num = item.get("number")
+            name = item.get("name")
+            if num and name:
+                results.append(
+                    {
+                        "number": str(num),
+                        "name": name,
+                        "sourceCode": item.get("source"),
+                        "sourceName": item.get("sourceName"),
+                        "destCode": item.get("dest"),
+                        "destName": item.get("destName") or item.get("destination"),
+                        "type": item.get("type"),
+                        "runDays": item.get("runDays") if isinstance(item.get("runDays"), list) else None,
+                    }
+                )
+
+        normalized = {
+            "ok": True,
+            "query": raw_query,
+            "results": results,
+            "fetchedAt": datetime.now(timezone.utc).isoformat(),
+        }
+        encoded = json.dumps(normalized).encode("utf-8")
+        SEARCH_CACHE[norm_query] = (time.time() + SEARCH_CACHE_TTL_SECONDS, encoded)
+
+        self.send_json(
+            encoded,
+            status=200,
+            extra_headers={
+                "Cache-Control": f"public, max-age={SEARCH_CACHE_TTL_SECONDS}",
+                "X-Cache": "MISS",
+            },
+        )
+
     def serve_static(self, raw_path: str) -> None:
         rel = raw_path.lstrip("/") or "index.html"
         target = (PUBLIC_DIR / rel).resolve()
@@ -482,6 +596,9 @@ class TrainHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/fare":
             self.handle_fare_api(parsed.query)
+            return
+        if parsed.path == "/api/search":
+            self.handle_search_api(parsed.query)
             return
         self.serve_static(parsed.path)
 
