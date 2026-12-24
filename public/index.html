@@ -103,46 +103,20 @@
           </div>
         </article>
 
-        <article class="fare-card" aria-label="Train fare check">
+        <article class="fare-card" aria-label="IRCTC fare link">
           <div class="fare-header">
-            <h3>Train Fare Check</h3>
-            <span class="fare-tag">RailRadar Live Fare</span>
+            <h3>Train Fare Jankari</h3>
           </div>
-          <form id="fare-form" class="fare-form" novalidate>
-            <div class="fare-grid">
-              <div class="field-group">
-                <label for="fare-source">From Station</label>
-                <select id="fare-source" name="source" required></select>
-              </div>
-              <div class="field-group">
-                <label for="fare-destination">To Station</label>
-                <select id="fare-destination" name="destination" required></select>
-              </div>
-              <div class="field-group">
-                <label for="fare-class">Class</label>
-                <select id="fare-class" name="classCode" required></select>
-              </div>
-              <div class="field-group">
-                <label for="fare-quota">Quota</label>
-                <select id="fare-quota" name="quotaCode" required>
-                  <option value="GN">GN — General</option>
-                  <option value="TQ">TQ — Tatkal</option>
-                  <option value="LD">LD — Ladies</option>
-                  <option value="SS">SS — Senior Citizen</option>
-                </select>
-              </div>
-              <div class="field-group">
-                <label for="fare-date">Journey Date</label>
-                <input id="fare-date" name="date" type="date" required>
-              </div>
-            </div>
-            <button id="fare-btn" class="fare-submit-btn" type="submit">Fare Dekhein</button>
-          </form>
-
-          <div id="fare-status" class="status-box hidden" aria-live="polite"></div>
-          <div id="fare-error" class="error-box hidden" role="alert"></div>
-          <div id="fare-result" class="fare-result hidden"></div>
-          <p class="fare-disclaimer">Fare indicative hai, pakka fare IRCTC par check karein.</p>
+          <a
+            id="irctc-fare-btn"
+            class="irctc-btn"
+            href="https://www.irctc.co.in"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            IRCTC par fare dekhein ↗
+          </a>
+          <p class="fare-disclaimer">Fare ke liye IRCTC dekhein.</p>
         </article>
 
         <div class="stops-header">
