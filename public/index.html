@@ -1,25 +1,22 @@
 <!DOCTYPE html>
 <html lang="hi">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="google-site-verification" content="fk1GTRld_ssb5mb5aFmDeNFhFkcSV28-yy1D2L4Zllc" />
   <title>TrainJankari - Train Number se Route, Timing aur Fare</title>
-  <meta name="description" content="TrainJankari par train number daalkar route, timing, live status aur fare dekhein. Ye official IRCTC website nahi hai.">
+  <meta name="description"
+    content="TrainJankari par train number daalkar route, timing, live status aur fare dekhein. Ye official IRCTC website nahi hai.">
   <meta property="og:title" content="TrainJankari - Train Number se Route, Timing aur Fare">
-  <meta property="og:description" content="TrainJankari par train number daalkar route, timing, live status aur fare dekhein. Ye official IRCTC website nahi hai.">
+  <meta property="og:description"
+    content="TrainJankari par train number daalkar route, timing, live status aur fare dekhein. Ye official IRCTC website nahi hai.">
   <link rel="stylesheet" href="/styles.css">
 </head>
+
 <body>
   <div class="page-bg" aria-hidden="true">
-    <img
-      id="page-bg-img"
-      class="page-bg-img"
-      src="/images/hero-train.jpg"
-      alt=""
-      decoding="async"
-      fetchpriority="high"
-    >
+    <img id="page-bg-img" class="page-bg-img" src="/images/hero-train.jpg" alt="" decoding="async" fetchpriority="high">
     <div class="page-bg-overlay"></div>
   </div>
 
@@ -40,24 +37,16 @@
           <label for="train-query" class="input-label">Train Number ya Naam</label>
           <div class="input-row">
             <div class="autocomplete-wrap">
-              <input
-                id="train-query"
-                name="q"
-                type="search"
-                inputmode="search"
-                maxlength="60"
-                autocomplete="off"
-                placeholder="Jaise: 12919 ya Rajdhani"
-                aria-describedby="input-hint"
-                aria-expanded="false"
-                aria-controls="search-suggestions"
-                required
-              >
-              <ul id="search-suggestions" class="suggestions-list hidden" role="listbox" aria-label="Train suggestions"></ul>
+              <input id="train-query" name="q" type="search" inputmode="search" maxlength="60" autocomplete="off"
+                placeholder="Jaise: 12919 ya Rajdhani" aria-describedby="input-hint" aria-expanded="false"
+                aria-controls="search-suggestions" required>
+              <ul id="search-suggestions" class="suggestions-list hidden" role="listbox" aria-label="Train suggestions">
+              </ul>
             </div>
             <button id="search-btn" type="submit">Jankari Dekhein</button>
           </div>
-          <p id="input-hint" class="input-hint">5-digit train number (jaise 12919) ya train ka naam (jaise Vande Bharat) likhein.</p>
+          <p id="input-hint" class="input-hint">5-digit train number (jaise 12919) ya train ka naam (jaise Vande Bharat)
+            likhein.</p>
         </form>
 
         <div class="chips-bar" aria-label="Train type quick search">
@@ -106,13 +95,8 @@
           <p id="meta-info" class="meta-info"></p>
 
           <div class="action-row">
-            <a
-              id="irctc-book-btn"
-              class="irctc-btn"
-              href="https://www.irctc.co.in/nget/train-search"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a id="irctc-book-btn" class="irctc-btn" href="https://www.irctc.co.in/nget/train-search" target="_blank"
+              rel="noopener noreferrer">
               Book on IRCTC ↗
             </a>
             <span class="irctc-note">Official IRCTC booking website naye tab mein khulegi</span>
@@ -180,11 +164,13 @@
 
     <footer class="site-footer">
       <p>
-        <strong>Disclaimer:</strong> TrainJankari official IRCTC website nahi hai. Fare indicative hai, pakka fare IRCTC par check karein.
+        <strong>Disclaimer:</strong> TrainJankari official IRCTC website nahi hai. Fare indicative hai, pakka fare IRCTC
+        par check karein.
       </p>
     </footer>
   </div>
 
   <script src="/app.js" defer></script>
 </body>
+
 </html>
