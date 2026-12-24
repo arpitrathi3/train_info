@@ -11,10 +11,48 @@
   <meta property="og:title" content="TrainJankari - Train Number se Route, Timing aur Fare">
   <meta property="og:description"
     content="TrainJankari par train number daalkar route, timing, live status aur fare dekhein. Ye official IRCTC website nahi hai.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    try {
+      if (!sessionStorage.getItem("trainjankari_intro_seen") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("intro-active");
+      }
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 
 <body>
+  <div id="intro-overlay" class="intro-overlay" role="dialog" aria-label="TrainJankari intro" aria-hidden="true">
+    <button id="intro-skip-btn" class="intro-skip-btn" type="button">Skip ✕</button>
+    <div class="intro-stage">
+      <div class="intro-brand">
+        <span class="intro-brand-train">Train</span><span class="intro-brand-jankari">Jankari</span>
+      </div>
+      <div class="intro-track-wrap" aria-hidden="true">
+        <div class="intro-track">
+          <div class="intro-track-fill"></div>
+        </div>
+        <div class="intro-train-runner">
+          <svg class="intro-train-svg" viewBox="0 0 88 32" width="64" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 22C4 13.5 9.5 8 18 8H62C71 8 79 13 84 22C84.5 23 83.8 24 82.7 24H6C4.9 24 4 23.1 4 22Z" fill="#FFFFFF"/>
+            <path d="M8 17.5H77.5C79.5 19.2 81 20.8 82 22.5H6C6.3 20.5 7 18.8 8 17.5Z" fill="#F97316"/>
+            <rect x="14" y="11" width="11" height="4.5" rx="1.5" fill="#0F2964"/>
+            <rect x="29" y="11" width="11" height="4.5" rx="1.5" fill="#0F2964"/>
+            <rect x="44" y="11" width="11" height="4.5" rx="1.5" fill="#0F2964"/>
+            <path d="M60 11H68C71.5 11 74.5 12.8 76.5 15.5H60V11Z" fill="#1D4ED8"/>
+            <circle cx="18" cy="26" r="2.8" fill="#CBD5E1"/>
+            <circle cx="34" cy="26" r="2.8" fill="#CBD5E1"/>
+            <circle cx="56" cy="26" r="2.8" fill="#CBD5E1"/>
+            <circle cx="70" cy="26" r="2.8" fill="#CBD5E1"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="page-bg" aria-hidden="true">
     <img id="page-bg-img" class="page-bg-img" src="/images/hero-train.jpg" alt="" decoding="async" fetchpriority="high">
     <div class="page-bg-overlay"></div>
@@ -27,12 +65,10 @@
     </header>
 
     <section class="hero-section" aria-label="TrainJankari search">
-      <h1>Train Number ya Naam se Route, Timing aur Fare</h1>
-      <p class="hero-subtitle">
-        Train ka 5-digit number ya naam daalein — turant route, station timing aur fare dekhein.
-      </p>
+      <h1 class="hero-title">Train<span class="hero-accent">Jankari</span></h1>
+      <p class="hero-subtitle">Train number ya naam se route aur timing dekhein</p>
 
-      <div class="search-card">
+      <div class="search-card glass-card">
         <form id="train-form" novalidate>
           <label for="train-query" class="input-label">Train Number ya Naam</label>
           <div class="input-row">
@@ -70,19 +106,22 @@
     </section>
 
     <main class="page-content">
-      <div id="status-box" class="status-box hidden" aria-live="polite"></div>
+      <div id="status-box" class="status-box glass-card hidden" aria-live="polite">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span id="status-text"></span>
+      </div>
       <div id="error-box" class="error-box hidden" role="alert"></div>
 
       <section id="search-results-section" class="search-results-section hidden" aria-label="Matching trains">
         <div class="section-heading light-heading">
           <h2 id="search-results-title">Milti-Julti Trains</h2>
-          <p>Kisi bhi train par click karke uska poora route, timing aur fare dekhein.</p>
+          <p>Kisi bhi train par click karke uska poora route aur timing dekhein.</p>
         </div>
         <div id="search-results-list" class="search-results-grid"></div>
       </section>
 
       <section id="result-section" class="result-section hidden" aria-label="Train ki jankari">
-        <article class="train-summary-card">
+        <article class="train-summary-card glass-card">
           <div class="train-top-row">
             <span id="train-number-badge" class="train-badge"></span>
             <span id="train-inferred-type-badge" class="saffron-badge hidden"></span>
@@ -103,7 +142,7 @@
           </div>
         </article>
 
-        <article class="fare-card" aria-label="IRCTC fare link">
+        <article class="fare-card glass-card" aria-label="IRCTC fare link">
           <div class="fare-header">
             <h3>Train Fare Jankari</h3>
           </div>
@@ -137,10 +176,7 @@
     </main>
 
     <footer class="site-footer">
-      <p>
-        <strong>Disclaimer:</strong> TrainJankari official IRCTC website nahi hai. Fare indicative hai, pakka fare IRCTC
-        par check karein.
-      </p>
+      <p>TrainJankari official IRCTC website nahi hai.</p>
     </footer>
   </div>
 

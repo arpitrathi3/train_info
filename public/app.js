@@ -1,9 +1,12 @@
+const introOverlay = document.getElementById("intro-overlay");
+const introSkipBtn = document.getElementById("intro-skip-btn");
 const pageBgImg = document.getElementById("page-bg-img");
 const form = document.getElementById("train-form");
 const queryInput = document.getElementById("train-query");
 const suggestionsList = document.getElementById("search-suggestions");
 const searchButton = document.getElementById("search-btn");
 const statusBox = document.getElementById("status-box");
+const statusTextEl = document.getElementById("status-text");
 const errorBox = document.getElementById("error-box");
 
 const searchResultsSection = document.getElementById("search-results-section");
@@ -28,6 +31,8 @@ const recentSearchesList = document.getElementById("recent-searches-list");
 const clearRecentBtn = document.getElementById("clear-recent-btn");
 const chipButtons = document.querySelectorAll(".type-chip");
 
+const INTRO_STORAGE_KEY = "trainjankari_intro_seen";
+const INTRO_DURATION_MS = 2700;
 const RECENT_STORAGE_KEY = "trainjankari_recent_searches";
 const LAST_RESULT_STORAGE_KEY = "trainjankari_last_result";
 const MAX_RECENT_ITEMS = 6;
@@ -47,6 +52,35 @@ const POPULAR_TRAINS = [
 const clientSearchCache = new Map();
 let debounceTimer = null;
 let activeSuggestController = null;
+let introTimer = null;
+
+function finishIntro() {
+  clearTimeout(introTimer);
+  try {
+    window.sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
+  } catch {
+    // Ignore storage errors
+  }
+  if (!introOverlay || !document.documentElement.classList.contains("intro-active")) {
+    return;
+  }
+  introOverlay.classList.add("intro-leaving");
+  setTimeout(() => {
+    document.documentElement.classList.remove("intro-active");
+    introOverlay.classList.remove("intro-leaving");
+  }, 450);
+}
+
+function initIntro() {
+  if (!introOverlay || !document.documentElement.classList.contains("intro-active")) {
+    return;
+  }
+  introOverlay.setAttribute("aria-hidden", "false");
+  introTimer = setTimeout(finishIntro, INTRO_DURATION_MS);
+  if (introSkipBtn) {
+    introSkipBtn.addEventListener("click", finishIntro);
+  }
+}
 
 if (pageBgImg) {
   pageBgImg.addEventListener("error", () => {
@@ -58,11 +92,11 @@ function setLoading(isLoading, customMessage) {
   searchButton.disabled = isLoading;
   searchButton.textContent = isLoading ? "Khoj rahe hain..." : "Jankari Dekhein";
   if (isLoading) {
-    statusBox.textContent = customMessage || "RailRadar se train ki jankari laayi ja rahi hai...";
+    statusTextEl.textContent = customMessage || "RailRadar se train ki jankari laayi ja rahi hai...";
     statusBox.classList.remove("hidden");
   } else {
     statusBox.classList.add("hidden");
-    statusBox.textContent = "";
+    statusTextEl.textContent = "";
   }
 }
 
@@ -292,6 +326,12 @@ function renderPopularTrains() {
   }
 }
 
+function replayFade(el) {
+  el.classList.remove("fade-in-up");
+  void el.offsetWidth;
+  el.classList.add("fade-in-up");
+}
+
 function renderTrainResult(data, cacheStatus, persist = true) {
   const { train, stops } = data;
 
@@ -343,6 +383,7 @@ function renderTrainResult(data, cacheStatus, persist = true) {
 
   searchResultsSection.classList.add("hidden");
   resultSection.classList.remove("hidden");
+  replayFade(resultSection);
 
   if (persist) {
     saveRecentSearch(train, routeText);
@@ -430,6 +471,7 @@ function renderSearchResultsGrid(query, results) {
 
   resultSection.classList.add("hidden");
   searchResultsSection.classList.remove("hidden");
+  replayFade(searchResultsSection);
 }
 
 async function queryTrainSearch(rawQuery, signal) {
@@ -539,7 +581,6 @@ queryInput.addEventListener("input", () => {
         renderSuggestions(results);
       }
     } catch {
-      // Typing suggestions fail hone par chupchaap hide karein
       hideSuggestions();
     }
   }, SEARCH_DEBOUNCE_MS);
@@ -580,6 +621,7 @@ clearRecentBtn.addEventListener("click", () => {
   renderRecentSearches();
 });
 
+initIntro();
 renderPopularTrains();
 renderRecentSearches();
 
