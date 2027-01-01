@@ -67,6 +67,15 @@
     <section class="hero-section" aria-label="TrainJankari search">
       <h1 class="hero-title">Train<span class="hero-accent">Jankari</span></h1>
       <p class="hero-subtitle">Train number ya naam se route aur timing dekhein</p>
+      <div class="hero-feature-badges" aria-label="Website features">
+        <span class="hero-pill">Route</span>
+        <span class="hero-pill-sep" aria-hidden="true">•</span>
+        <span class="hero-pill">Timing</span>
+        <span class="hero-pill-sep" aria-hidden="true">•</span>
+        <span class="hero-pill">Coach Position</span>
+        <span class="hero-pill-sep" aria-hidden="true">•</span>
+        <span class="hero-pill">Live Train</span>
+      </div>
 
       <div class="search-card glass-card">
         <form id="train-form" novalidate>
@@ -86,13 +95,34 @@
         </form>
 
         <div class="chips-bar" aria-label="Train type quick search">
-          <button type="button" class="type-chip" data-query="Vande Bharat">Vande Bharat</button>
-          <button type="button" class="type-chip" data-query="Duronto">Duronto</button>
-          <button type="button" class="type-chip" data-query="Rajdhani">Rajdhani</button>
-          <button type="button" class="type-chip" data-query="Shatabdi">Shatabdi</button>
-          <button type="button" class="type-chip" data-query="Mail">Mail</button>
-          <button type="button" class="type-chip" data-query="Superfast Express">Superfast Express</button>
-          <button type="button" class="type-chip" data-query="Humsafar">Humsafar</button>
+          <button type="button" class="type-chip chip-vande" data-query="Vande Bharat">
+            <svg class="chip-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="4" y="3" width="12" height="11" rx="3" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="11.5" r="1" fill="currentColor"/><circle cx="13" cy="11.5" r="1" fill="currentColor"/><path d="M6 16l-1.5 2M14 16l1.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Vande Bharat</span>
+          </button>
+          <button type="button" class="type-chip chip-duronto" data-query="Duronto">
+            <svg class="chip-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="4" y="3" width="12" height="11" rx="3" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="11.5" r="1" fill="currentColor"/><circle cx="13" cy="11.5" r="1" fill="currentColor"/><path d="M6 16l-1.5 2M14 16l1.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Duronto</span>
+          </button>
+          <button type="button" class="type-chip chip-rajdhani" data-query="Rajdhani">
+            <svg class="chip-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="4" y="3" width="12" height="11" rx="3" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="11.5" r="1" fill="currentColor"/><circle cx="13" cy="11.5" r="1" fill="currentColor"/><path d="M6 16l-1.5 2M14 16l1.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Rajdhani</span>
+          </button>
+          <button type="button" class="type-chip chip-shatabdi" data-query="Shatabdi">
+            <svg class="chip-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="4" y="3" width="12" height="11" rx="3" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="11.5" r="1" fill="currentColor"/><circle cx="13" cy="11.5" r="1" fill="currentColor"/><path d="M6 16l-1.5 2M14 16l1.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Shatabdi</span>
+          </button>
+          <button type="button" class="type-chip chip-mail" data-query="Mail">
+            <svg class="chip-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="4" y="3" width="12" height="11" rx="3" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="11.5" r="1" fill="currentColor"/><circle cx="13" cy="11.5" r="1" fill="currentColor"/><path d="M6 16l-1.5 2M14 16l1.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Mail</span>
+          </button>
+          <button type="button" class="type-chip chip-sf" data-query="Superfast Express">
+            <svg class="chip-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="4" y="3" width="12" height="11" rx="3" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="11.5" r="1" fill="currentColor"/><circle cx="13" cy="11.5" r="1" fill="currentColor"/><path d="M6 16l-1.5 2M14 16l1.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Superfast Express</span>
+          </button>
+          <button type="button" class="type-chip chip-humsafar" data-query="Humsafar">
+            <svg class="chip-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="4" y="3" width="12" height="11" rx="3" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="11.5" r="1" fill="currentColor"/><circle cx="13" cy="11.5" r="1" fill="currentColor"/><path d="M6 16l-1.5 2M14 16l1.5 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Humsafar</span>
+          </button>
         </div>
 
         <div id="recent-searches-box" class="recent-box hidden" aria-label="Recent searches">

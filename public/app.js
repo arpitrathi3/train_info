@@ -215,9 +215,18 @@ function renderStopCard(stop, index, total) {
 
   const stationTitle = stop.stationName || stop.stationCode || `Station ${index + 1}`;
   titleRow.appendChild(createTextEl("span", "stop-station-name", stationTitle));
-  if (stop.stationCode) {
-    titleRow.appendChild(createTextEl("span", "stop-station-code", stop.stationCode));
+
+  const titleBadges = document.createElement("div");
+  titleBadges.className = "stop-title-badges";
+  if (index === 0) {
+    titleBadges.appendChild(createTextEl("span", "stop-endpoint-badge stop-endpoint-start", "Start"));
+  } else if (index === total - 1 && total > 1) {
+    titleBadges.appendChild(createTextEl("span", "stop-endpoint-badge stop-endpoint-end", "End"));
   }
+  if (stop.stationCode) {
+    titleBadges.appendChild(createTextEl("span", "stop-station-code", stop.stationCode));
+  }
+  titleRow.appendChild(titleBadges);
   li.appendChild(titleRow);
 
   const timesGrid = document.createElement("div");
@@ -248,7 +257,7 @@ function renderStopCard(stop, index, total) {
     metaRow.appendChild(createTextEl("span", "stop-chip", `Platform ${stop.platform}`));
   }
   if (stop.haltMinutes !== null && stop.haltMinutes !== undefined) {
-    metaRow.appendChild(createTextEl("span", "stop-chip", `Halt ${stop.haltMinutes} min`));
+    metaRow.appendChild(createTextEl("span", "stop-chip stop-halt-chip", `Halt ${stop.haltMinutes} min`));
   }
 
   if (metaRow.childNodes.length > 0) {
@@ -505,6 +514,14 @@ function buildCoachStrip(coaches) {
     box.appendChild(createTextEl("span", "coach-box-code", c.code || "—"));
     box.appendChild(createTextEl("span", "coach-box-label", info.label));
     box.appendChild(createTextEl("span", "coach-box-pos", `#${c.position ?? i + 1}`));
+
+    const wheels = document.createElement("div");
+    wheels.className = "coach-wheels";
+    wheels.setAttribute("aria-hidden", "true");
+    wheels.appendChild(createTextEl("span", "coach-wheel", ""));
+    wheels.appendChild(createTextEl("span", "coach-wheel", ""));
+    box.appendChild(wheels);
+
     strip.appendChild(box);
   }
   return strip;
