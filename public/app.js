@@ -25,6 +25,20 @@ const metaInfoEl = document.getElementById("meta-info");
 const stopsCountEl = document.getElementById("stops-count");
 const stopsListEl = document.getElementById("stops-list");
 
+const coachPositionBtn = document.getElementById("coach-position-btn");
+const coachSection = document.getElementById("coach-section");
+const coachCloseBtn = document.getElementById("coach-close-btn");
+const coachReversalSummary = document.getElementById("coach-reversal-summary");
+const coachStationSelect = document.getElementById("coach-station-select");
+const coachStationList = document.getElementById("coach-station-list");
+const coachStatusEl = document.getElementById("coach-status");
+const coachStatusTextEl = document.getElementById("coach-status-text");
+const coachErrorEl = document.getElementById("coach-error");
+const coachLegendEl = document.getElementById("coach-legend");
+const coachResultEl = document.getElementById("coach-result");
+const coachFooterMetaEl = document.getElementById("coach-footer-meta");
+const coachLastUpdatedEl = document.getElementById("coach-last-updated");
+
 const popularTrainsList = document.getElementById("popular-trains-list");
 const recentSearchesBox = document.getElementById("recent-searches-box");
 const recentSearchesList = document.getElementById("recent-searches-list");
@@ -50,6 +64,11 @@ const POPULAR_TRAINS = [
 ];
 
 const clientSearchCache = new Map();
+const clientTrainCoachesCache = new Map();
+const clientStationCoachesCache = new Map();
+let currentTrainState = null;
+let currentTrainCoachesData = null;
+let selectedCoachStationCode = "";
 let debounceTimer = null;
 let activeSuggestController = null;
 let introTimer = null;
@@ -236,6 +255,14 @@ function renderStopCard(stop, index, total) {
     li.appendChild(metaRow);
   }
 
+  if (stop.isReversal) {
+    li.classList.add("is-reversal-stop");
+    const revRow = document.createElement("div");
+    revRow.className = "stop-reversal-row";
+    revRow.appendChild(createTextEl("span", "reversal-badge", "⚠ Yahan engine ki disha badlegi"));
+    li.appendChild(revRow);
+  }
+
   return li;
 }
 
@@ -334,6 +361,10 @@ function replayFade(el) {
 
 function renderTrainResult(data, cacheStatus, persist = true) {
   const { train, stops } = data;
+  currentTrainState = { train, stops };
+  currentTrainCoachesData = null;
+  selectedCoachStationCode = "";
+  resetCoachPanel();
 
   trainNumberBadge.textContent = train.number || "—";
   trainNameEl.textContent = train.name || "Train ka naam uplabdh nahi";
@@ -388,6 +419,383 @@ function renderTrainResult(data, cacheStatus, persist = true) {
   if (persist) {
     saveRecentSearch(train, routeText);
     saveLastResult(data, cacheStatus);
+  }
+}
+
+function setCoachLoading(isLoading, text) {
+  if (isLoading) {
+    coachStatusTextEl.textContent = text || "Coach position laayi ja rahi hai...";
+    coachStatusEl.classList.remove("hidden");
+  } else {
+    coachStatusEl.classList.add("hidden");
+    coachStatusTextEl.textContent = "";
+  }
+}
+
+function showCoachError(message) {
+  coachErrorEl.textContent = message;
+  coachErrorEl.classList.remove("hidden");
+  coachResultEl.classList.add("hidden");
+  coachLegendEl.classList.add("hidden");
+  coachFooterMetaEl.classList.add("hidden");
+}
+
+function resetCoachPanel() {
+  coachSection.classList.add("hidden");
+  coachErrorEl.classList.add("hidden");
+  coachErrorEl.textContent = "";
+  coachStatusEl.classList.add("hidden");
+  coachResultEl.classList.add("hidden");
+  coachResultEl.replaceChildren();
+  coachLegendEl.classList.add("hidden");
+  coachFooterMetaEl.classList.add("hidden");
+  coachStationSelect.replaceChildren();
+  coachStationList.replaceChildren();
+  coachReversalSummary.classList.add("hidden");
+}
+
+function getCoachStyleInfo(coach) {
+  const cat = (coach?.category || "").toLowerCase();
+  const cls = (coach?.classType || "").toUpperCase();
+  const code = (coach?.code || "").toUpperCase();
+
+  if (cat === "loco" || cls === "LOCO" || code === "ENG") {
+    return { cssClass: "coach-loco", label: "Engine" };
+  }
+  if (cat === "pc" || cls === "PC" || code === "PC") {
+    return { cssClass: "coach-pc", label: "Pantry" };
+  }
+  if (cat === "gen" || cls === "GEN" || cls === "UR" || cls === "GS" || cls === "2S" || code.startsWith("GEN")) {
+    return { cssClass: "coach-gen", label: "General" };
+  }
+  if (cat === "sl" || cls === "SL") {
+    return { cssClass: "coach-sl", label: "Sleeper" };
+  }
+  if (["1a", "2a", "3a", "3e", "cc", "ec", "fc"].includes(cat) || ["1A", "2A", "3A", "3E", "CC", "EC", "FC"].includes(cls)) {
+    return { cssClass: "coach-ac", label: `AC ${cls || cat.toUpperCase()}`.trim() };
+  }
+  if (cat === "slrd" || cls === "EOG" || cls === "SLRD" || code === "LPR" || code === "SLRD") {
+    return { cssClass: "coach-guard", label: "Power/Guard" };
+  }
+  return { cssClass: "coach-guard", label: cls || "Coach" };
+}
+
+function findEngineSideCoach(coaches) {
+  if (!Array.isArray(coaches) || coaches.length === 0) return null;
+  for (const c of coaches) {
+    const info = getCoachStyleInfo(c);
+    if (info.cssClass !== "coach-loco" && info.cssClass !== "coach-guard") {
+      return c.code;
+    }
+  }
+  return coaches[1]?.code || coaches[0]?.code || null;
+}
+
+function buildCoachStrip(coaches) {
+  const strip = document.createElement("div");
+  strip.className = "coach-strip";
+
+  for (let i = 0; i < coaches.length; i += 1) {
+    const c = coaches[i];
+    const info = getCoachStyleInfo(c);
+    const box = document.createElement("div");
+    box.className = `coach-box ${info.cssClass}`;
+    box.title = c.className ? `${c.code} — ${c.className}` : (c.code || info.label);
+
+    box.appendChild(createTextEl("span", "coach-box-code", c.code || "—"));
+    box.appendChild(createTextEl("span", "coach-box-label", info.label));
+    box.appendChild(createTextEl("span", "coach-box-pos", `#${c.position ?? i + 1}`));
+    strip.appendChild(box);
+  }
+  return strip;
+}
+
+function formatUpdatedTime(isoString) {
+  if (!isoString) return "";
+  try {
+    return new Date(isoString).toLocaleString("en-IN", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  } catch {
+    return isoString;
+  }
+}
+
+function renderCoachStationOptions(stops, train) {
+  coachStationSelect.replaceChildren();
+  coachStationList.replaceChildren();
+
+  const revSet = new Set(Array.isArray(train?.reversalStations) ? train.reversalStations : []);
+  const reversalStops = stops.filter((s) => s.isReversal || revSet.has(s.stationCode));
+  if (reversalStops.length > 0) {
+    const names = reversalStops.map((s) => s.stationCode).filter(Boolean).join(", ");
+    coachReversalSummary.textContent = `⚠ Reversal: ${names}`;
+    coachReversalSummary.classList.remove("hidden");
+  } else {
+    coachReversalSummary.classList.add("hidden");
+  }
+
+  const validStops = stops.filter((s) => s.stationCode);
+  for (const stop of validStops) {
+    const isRev = Boolean(stop.isReversal || revSet.has(stop.stationCode));
+    const baseLabel = stop.stationName ? `${stop.stationName} (${stop.stationCode})` : stop.stationCode;
+
+    const opt = document.createElement("option");
+    opt.value = stop.stationCode;
+    opt.textContent = isRev ? `${baseLabel} — ⚠ Yahan engine ki disha badlegi` : baseLabel;
+    coachStationSelect.appendChild(opt);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "coach-station-btn";
+    btn.dataset.station = stop.stationCode;
+    if (isRev) btn.classList.add("is-reversal");
+    if (stop.stationCode === selectedCoachStationCode) {
+      btn.classList.add("is-active");
+      btn.setAttribute("aria-selected", "true");
+    }
+
+    btn.appendChild(createTextEl("span", "coach-station-name", baseLabel));
+
+    const metaWrap = document.createElement("span");
+    metaWrap.className = "coach-station-meta";
+    const timeText = stop.arrival && stop.departure
+      ? `${stop.arrival} / ${stop.departure}`
+      : (stop.departure || stop.arrival || "");
+    if (timeText) {
+      metaWrap.appendChild(createTextEl("span", "", timeText));
+    }
+    if (isRev) {
+      metaWrap.appendChild(createTextEl("span", "reversal-badge", "⚠ Yahan engine ki disha badlegi"));
+    }
+    btn.appendChild(metaWrap);
+
+    btn.addEventListener("click", () => {
+      selectBoardingStation(stop.stationCode);
+    });
+
+    coachStationList.appendChild(btn);
+  }
+}
+
+function highlightActiveStationButton(stationCode) {
+  coachStationSelect.value = stationCode;
+  for (const btn of coachStationList.querySelectorAll(".coach-station-btn")) {
+    const isMatch = btn.dataset.station === stationCode;
+    btn.classList.toggle("is-active", isMatch);
+    btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+  }
+}
+
+function renderCoachBlocks(stationData, stopMeta, trainCoachesData) {
+  coachErrorEl.classList.add("hidden");
+  coachResultEl.replaceChildren();
+
+  const stationCode = stationData?.station?.code || stopMeta?.stationCode || "";
+  const stationName = stationData?.station?.name || stopMeta?.stationName || stationCode;
+  const platform = stationData?.station?.platform || stopMeta?.platform || null;
+  const isReversal = Boolean(stationData?.reversal || stopMeta?.isReversal);
+  const outgoingCoaches = Array.isArray(stationData?.rake) ? stationData.rake : [];
+
+  if (outgoingCoaches.length === 0) {
+    showCoachError("Coach position available nahi hai");
+    return;
+  }
+
+  const legs = Array.isArray(trainCoachesData?.legs) ? trainCoachesData.legs : [];
+  const arrivalLeg = legs.find((l) => l.toStation === stationCode && Array.isArray(l.coaches) && l.coaches.length > 0);
+  const departureLeg = legs.find((l) => l.fromStation === stationCode && Array.isArray(l.coaches) && l.coaches.length > 0);
+
+  if (isReversal) {
+    if (arrivalLeg) {
+      const arrivalBlock = document.createElement("div");
+      arrivalBlock.className = "coach-block";
+
+      const hdr = document.createElement("div");
+      hdr.className = "coach-block-header";
+      hdr.appendChild(
+        createTextEl("h4", "coach-block-title", `${stationName} (${stationCode}) par aane ke samay`)
+      );
+      if (platform) {
+        hdr.appendChild(createTextEl("span", "type-badge", `Platform ${platform}`));
+      }
+      arrivalBlock.appendChild(hdr);
+
+      const arrSide = findEngineSideCoach(arrivalLeg.coaches);
+      const arrExplain = arrSide
+        ? `Aane wali disha (${arrivalLeg.fromStation} se ${stationCode}): Engine ${arrSide} coach ki taraf aage laga hota hai.`
+        : `Aane wali disha (${arrivalLeg.fromStation} se ${stationCode}): Engine aage (position #1) par hai.`;
+      arrivalBlock.appendChild(createTextEl("p", "coach-block-explain", arrExplain));
+      arrivalBlock.appendChild(buildCoachStrip(arrivalLeg.coaches));
+      coachResultEl.appendChild(arrivalBlock);
+    }
+
+    const depBlock = document.createElement("div");
+    depBlock.className = "coach-block is-reversal-block";
+
+    const depHdr = document.createElement("div");
+    depHdr.className = "coach-block-header";
+    depHdr.appendChild(
+      createTextEl("h4", "coach-block-title", `${stationName} (${stationCode}) se jaane ke samay`)
+    );
+    depHdr.appendChild(createTextEl("span", "reversal-badge", "⚠ Yahan engine ki disha badlegi"));
+    depBlock.appendChild(depHdr);
+
+    const depSide = findEngineSideCoach(outgoingCoaches);
+    const nextDest = departureLeg?.toStation ? ` (${stationCode} se ${departureLeg.toStation})` : "";
+    const depExplain = depSide
+      ? `Yahan engine doosri taraf lagta hai${nextDest}: ab Engine ${depSide} coach ki taraf aage lagega aur aage ke stations par yahi badla hua order chalega.`
+      : `Yahan engine doosri taraf lagta hai${nextDest}: aage ke stations par yahi badla hua coach order chalega.`;
+    depBlock.appendChild(createTextEl("p", "coach-block-explain", depExplain));
+    depBlock.appendChild(buildCoachStrip(outgoingCoaches));
+    coachResultEl.appendChild(depBlock);
+  } else {
+    const block = document.createElement("div");
+    block.className = "coach-block";
+
+    const hdr = document.createElement("div");
+    hdr.className = "coach-block-header";
+    hdr.appendChild(
+      createTextEl("h4", "coach-block-title", `${stationName} (${stationCode}) — Boarding Coach Order`)
+    );
+    if (platform) {
+      hdr.appendChild(createTextEl("span", "type-badge", `Platform ${platform}`));
+    }
+    block.appendChild(hdr);
+
+    const sideCoach = findEngineSideCoach(outgoingCoaches);
+    const isAfterReversal = (stopMeta?.legIndex ?? 0) > 0;
+    const revNote = isAfterReversal ? " (Reversal ke baad badla hua coach order)" : "";
+    const explain = sideCoach
+      ? `Engine aage (position #1) par hai aur ${sideCoach} coach sabse pehle engine ke paas hai${revNote}.`
+      : `Engine se aakhri dabbe tak coach order${revNote}:`;
+
+    if (isAfterReversal) {
+      const badgeWrap = document.createElement("div");
+      badgeWrap.style.marginBottom = "8px";
+      badgeWrap.appendChild(createTextEl("span", "saffron-badge", "Engine disha badal chuki hai (Reversal ke baad)"));
+      block.appendChild(badgeWrap);
+    }
+
+    block.appendChild(createTextEl("p", "coach-block-explain", explain));
+    block.appendChild(buildCoachStrip(outgoingCoaches));
+    coachResultEl.appendChild(block);
+  }
+
+  coachLegendEl.classList.remove("hidden");
+  coachResultEl.classList.remove("hidden");
+  coachLastUpdatedEl.textContent = `Last updated: ${formatUpdatedTime(stationData?.fetchedAt || trainCoachesData?.fetchedAt)}`;
+  coachFooterMetaEl.classList.remove("hidden");
+}
+
+async function fetchTrainCoachesOverview(trainNumber) {
+  if (clientTrainCoachesCache.has(trainNumber)) {
+    return clientTrainCoachesCache.get(trainNumber);
+  }
+  const response = await fetch(`/api/coaches?number=${encodeURIComponent(trainNumber)}`, {
+    headers: { Accept: "application/json" },
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload?.ok) {
+    throw new Error(payload?.error || "Coach position available nahi hai");
+  }
+  clientTrainCoachesCache.set(trainNumber, payload);
+  return payload;
+}
+
+async function fetchStationCoachData(trainNumber, stationCode) {
+  const key = `${trainNumber}|${stationCode}`;
+  if (clientStationCoachesCache.has(key)) {
+    return clientStationCoachesCache.get(key);
+  }
+  const response = await fetch(
+    `/api/coaches?number=${encodeURIComponent(trainNumber)}&station=${encodeURIComponent(stationCode)}`,
+    { headers: { Accept: "application/json" } }
+  );
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload?.ok) {
+    throw new Error(payload?.error || "Coach position available nahi hai");
+  }
+  clientStationCoachesCache.set(key, payload);
+  return payload;
+}
+
+async function selectBoardingStation(stationCode) {
+  if (!currentTrainState?.train?.number || !stationCode) return;
+  selectedCoachStationCode = stationCode;
+  highlightActiveStationButton(stationCode);
+
+  const trainNumber = currentTrainState.train.number;
+  const stopMeta = currentTrainState.stops.find((s) => s.stationCode === stationCode) || null;
+
+  coachErrorEl.classList.add("hidden");
+  setCoachLoading(true, `${stationCode} station ke liye coach position laayi ja rahi hai...`);
+  try {
+    const stationData = await fetchStationCoachData(trainNumber, stationCode);
+    renderCoachBlocks(stationData, stopMeta, currentTrainCoachesData);
+  } catch (err) {
+    showCoachError(err?.message || "Coach position available nahi hai");
+  } finally {
+    setCoachLoading(false);
+  }
+}
+
+function buildStationDataFromTrainCoaches(trainCoaches, stopMeta) {
+  if (!trainCoaches || !stopMeta?.stationCode) return null;
+  const code = stopMeta.stationCode;
+  const sv = trainCoaches.stationVariations?.[code];
+  if (sv?.reversal || stopMeta.isReversal) return null;
+  const legIdx = stopMeta.legIndex ?? 0;
+  const matchingLeg = (trainCoaches.legs || []).find((l) => l.legIndex === legIdx) || trainCoaches.legs?.[0];
+  const coaches = Array.isArray(matchingLeg?.coaches) && matchingLeg.coaches.length > 0
+    ? matchingLeg.coaches
+    : trainCoaches.rake;
+  if (!Array.isArray(coaches) || coaches.length === 0) return null;
+  return {
+    ok: true,
+    mode: "station",
+    station: {
+      code,
+      name: sv?.stationName || stopMeta.stationName || code,
+      platform: sv?.platform || stopMeta.platform || null,
+    },
+    reversal: false,
+    rake: coaches,
+    fetchedAt: trainCoaches.fetchedAt,
+  };
+}
+
+async function openCoachPositionPanel() {
+  if (!currentTrainState?.train?.number) return;
+  const { train, stops } = currentTrainState;
+  const validStops = stops.filter((s) => s.stationCode);
+
+  if (validStops.length === 0) {
+    coachSection.classList.remove("hidden");
+    showCoachError("Coach position available nahi hai");
+    return;
+  }
+
+  selectedCoachStationCode = selectedCoachStationCode || validStops[0].stationCode;
+  renderCoachStationOptions(validStops, train);
+  highlightActiveStationButton(selectedCoachStationCode);
+  coachSection.classList.remove("hidden");
+  replayFade(coachSection);
+  coachSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  coachErrorEl.classList.add("hidden");
+  setCoachLoading(true, "RailRadar se coach position aur reversal jankari laayi ja rahi hai...");
+  try {
+    currentTrainCoachesData = await fetchTrainCoachesOverview(train.number);
+    const stopMeta = validStops.find((s) => s.stationCode === selectedCoachStationCode) || null;
+    const preloadedStation = buildStationDataFromTrainCoaches(currentTrainCoachesData, stopMeta);
+    const stationData = preloadedStation || await fetchStationCoachData(train.number, selectedCoachStationCode);
+    renderCoachBlocks(stationData, stopMeta, currentTrainCoachesData);
+  } catch (err) {
+    showCoachError(err?.message || "Coach position available nahi hai");
+  } finally {
+    setCoachLoading(false);
   }
 }
 
@@ -620,6 +1028,22 @@ clearRecentBtn.addEventListener("click", () => {
   }
   renderRecentSearches();
 });
+
+if (coachPositionBtn) {
+  coachPositionBtn.addEventListener("click", openCoachPositionPanel);
+}
+
+if (coachCloseBtn) {
+  coachCloseBtn.addEventListener("click", () => {
+    coachSection.classList.add("hidden");
+  });
+}
+
+if (coachStationSelect) {
+  coachStationSelect.addEventListener("change", () => {
+    selectBoardingStation(coachStationSelect.value);
+  });
+}
 
 initIntro();
 renderPopularTrains();

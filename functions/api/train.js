@@ -28,6 +28,8 @@ function normalizeStop(stop) {
     distanceKm: stop?.distanceKm ?? stop?.distance ?? null,
     platform: stop?.platform || null,
     haltMinutes: stop?.haltMinutes ?? stop?.halt ?? null,
+    isReversal: Boolean(stop?.isReversal),
+    legIndex: stop?.legIndex ?? null,
   };
 }
 
@@ -173,6 +175,8 @@ export async function onRequestGet(context) {
       destination: rawTrain.destination || null,
       runDays: Array.isArray(rawTrain.runDays) ? rawTrain.runDays : null,
       classes,
+      hasReversal: Boolean(rawTrain.hasReversal),
+      reversalStations: Array.isArray(rawTrain.reversalStations) ? rawTrain.reversalStations : [],
     },
     stops,
     fetchedAt: new Date().toISOString(),

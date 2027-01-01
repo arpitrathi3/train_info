@@ -134,11 +134,55 @@
           <p id="meta-info" class="meta-info"></p>
 
           <div class="action-row">
+            <button id="coach-position-btn" class="coach-action-btn" type="button">
+              Coach Position
+            </button>
             <a id="irctc-book-btn" class="irctc-btn" href="https://www.irctc.co.in/nget/train-search" target="_blank"
               rel="noopener noreferrer">
               Book on IRCTC ↗
             </a>
             <span class="irctc-note">Official IRCTC booking website naye tab mein khulegi</span>
+          </div>
+        </article>
+
+        <article id="coach-section" class="coach-card glass-card hidden" aria-label="Coach position">
+          <div class="coach-header">
+            <div>
+              <h3>Coach Position</h3>
+              <p class="coach-subtitle">Apna boarding station chunein — engine se aakhri dabbe tak order dikhega.</p>
+            </div>
+            <button id="coach-close-btn" class="coach-close-btn" type="button" aria-label="Coach position band karein">Band karein ✕</button>
+          </div>
+
+          <div class="coach-station-picker">
+            <div class="coach-picker-label-row">
+              <label for="coach-station-select">Boarding Station chunein</label>
+              <span id="coach-reversal-summary" class="saffron-badge hidden"></span>
+            </div>
+            <select id="coach-station-select" class="coach-station-select"></select>
+            <div id="coach-station-list" class="coach-station-list" role="listbox" aria-label="Route stations list"></div>
+          </div>
+
+          <div id="coach-status" class="status-box hidden" aria-live="polite">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <span id="coach-status-text"></span>
+          </div>
+          <div id="coach-error" class="error-box hidden" role="alert"></div>
+
+          <div id="coach-legend" class="coach-legend hidden" aria-label="Coach color legend">
+            <span class="legend-item"><span class="legend-swatch coach-loco"></span>Engine</span>
+            <span class="legend-item"><span class="legend-swatch coach-gen"></span>General</span>
+            <span class="legend-item"><span class="legend-swatch coach-sl"></span>Sleeper</span>
+            <span class="legend-item"><span class="legend-swatch coach-ac"></span>AC</span>
+            <span class="legend-item"><span class="legend-swatch coach-pc"></span>Pantry</span>
+            <span class="legend-item"><span class="legend-swatch coach-guard"></span>Power/Guard</span>
+          </div>
+
+          <div id="coach-result" class="coach-result hidden"></div>
+
+          <div id="coach-footer-meta" class="coach-footer-meta hidden">
+            <p id="coach-last-updated" class="meta-info"></p>
+            <p class="coach-disclaimer">Coach position badal sakti hai, station display board par confirm karein.</p>
           </div>
         </article>
 
